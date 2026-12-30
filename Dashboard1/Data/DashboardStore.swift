@@ -9,14 +9,21 @@ import Observation
     private(set) var history = History()
     private(set) var hasLoadedHistory = false
 
+    /// Whether the stats or past agents are on screen. The history is only read while they are.
+    var isHistoryVisible: Bool {
+        didSet { if isHistoryVisible != oldValue { followHistoryIfVisible() } }
+    }
+
     @ObservationIgnored private let liveReader = LiveAgentReader()
     @ObservationIgnored private let liveChanges = LiveChangeMonitor()
     // A separate actor, so a long history scan never holds up live status.
     @ObservationIgnored private let historyReader = HistoryReader()
+    @ObservationIgnored private var historyTask: Task<Void, Never>?
 
-    init() {
+    init(isHistoryVisible: Bool = true) {
+        self.isHistoryVisible = isHistoryVisible
         followLiveAgents()
-        followHistory()
+        followHistoryIfVisible()
     }
 
     /// Every session that isn't active right now, newest first.
@@ -37,9 +44,11 @@ import Observation
         }
     }
 
-    private func followHistory() {
+    private func followHistoryIfVisible() {
+        historyTask?.cancel()
+        guard isHistoryVisible else { return }
         // Low priority, so macOS favors the efficient processor cores.
-        Task(priority: .utility) {
+        historyTask = Task(priority: .utility) {
             while !Task.isCancelled {
                 if let latest = await historyReader.history() {
                     if latest != history { history = latest }
