@@ -18,6 +18,7 @@ struct ReefRenderer {
         canvas = PixelCanvas(width: layout.width, height: layout.height)
         elements = [
             LighthouseBeam(layout: layout),
+            Fleet(layout: layout),
             Foam(layout: layout),
             SeaSpray(layout: layout),
             Bubbles(layout: layout),

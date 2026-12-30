@@ -61,6 +61,15 @@ nonisolated struct SceneLayout: Equatable, Sendable {
         return horizon - Int(rise)
     }
 
+    /// The columns of open water between the cliff and the island, where boats have room to sail.
+    var openSea: Range<Int> {
+        let clearance = 3
+        let cliff = (horizon...waterline).map(cliffWidth(atRow:)).max() ?? 0
+        let start = Int(cliff) + clearance
+        let end = islandX - Int(islandHalfWidth) - clearance
+        return start..<max(start, end)
+    }
+
     // MARK: Cliff
 
     /// Width of the cliff on the left at a given row.
