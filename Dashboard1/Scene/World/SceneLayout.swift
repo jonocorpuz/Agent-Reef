@@ -1,0 +1,79 @@
+import CoreGraphics
+import Foundation
+
+/// Where everything in the reef sits, measured in scene pixels from the top left.
+nonisolated struct SceneLayout: Equatable, Sendable {
+    /// How many points on screen one scene pixel covers.
+    static let pixelSize: CGFloat = 4
+
+    let width: Int
+    let height: Int
+    /// The part of the width that the side panel leaves uncovered.
+    let openWidth: Int
+
+    /// Where the sky meets the far sea.
+    let horizon: Int
+    /// The resting height of the near water's edge, where the view cuts below the surface.
+    let waterline: Int
+    /// Distant scenery grows with tall windows. 1 is the size at the default window height.
+    let scale: Double
+
+    init(width: Int, height: Int, openWidth: Int) {
+        self.width = max(width, 1)
+        self.height = max(height, 1)
+        self.openWidth = openWidth.clamped(to: 1...max(width, 1))
+        horizon = Int(Double(height) * 0.235)
+        waterline = Int(Double(height) * 0.32)
+        scale = max(1, Double(height) / 195)
+    }
+
+    /// Sizes are rounded up so that dragging the window edge doesn't repaint the scenery at every step.
+    init(size: CGSize, coveredWidth: CGFloat) {
+        let columns = (size.width / Self.pixelSize / 16).rounded(.up) * 16
+        let open = (max(0, size.width - coveredWidth) / Self.pixelSize / 4).rounded(.down) * 4
+        self.init(
+            width: Int(columns),
+            height: Int((size.height / Self.pixelSize).rounded(.up)),
+            openWidth: Int(open))
+    }
+
+    // MARK: Landmarks
+
+    var sunX: Int { Int(Double(openWidth) * 0.36) }
+    var sunY: Int { horizon - Int(7 * scale) }
+
+    var islandX: Int { Int(Double(openWidth) * 0.80) }
+    var islandHalfWidth: Double { 21 * scale }
+    var islandHeight: Double { 11 * scale }
+
+    /// Rows of open sea between the horizon and the near water's edge.
+    var surfaceDepth: Int { waterline - horizon }
+
+    /// How far the island rises above the horizon at a column. Negative away from the island.
+    func islandRise(atColumn x: Int) -> Double {
+        let offset = Double(x - islandX) / islandHalfWidth
+        return (1 - offset * offset) * islandHeight
+    }
+
+    // MARK: Cliff
+
+    /// Width of the cliff on the left at a given row.
+    func cliffWidth(atRow y: Int) -> Double {
+        8 + SceneNoise.smooth(Double(y) / 9, 11) * 9 + Double(y) / Double(height) * 4
+    }
+
+    /// The row where the cliff's grassy top begins at a given column.
+    func cliffTop(atColumn x: Int) -> Double {
+        Double(horizon) - 10 * scale + pow(Double(x) / 9, 2) + SceneNoise.smooth(Double(x) / 3, 31) * 2
+    }
+
+    /// The column where the near water meets the cliff.
+    var shore: Double { cliffWidth(atRow: waterline) }
+
+    // MARK: Seabed
+
+    /// The first row of sand at a given column.
+    func seabedRow(atColumn x: Int) -> Int {
+        height - Int(9 + SceneNoise.smooth(Double(x) / 18, 21) * 7)
+    }
+}

@@ -11,9 +11,10 @@ struct ContentView: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            OceanScene(agents: store.agents, coveredWidth: panelWidth + 32, selection: Binding(
-                get: { selection },
-                set: { selection = $0; tab = .agents }))
+            ReefView(agents: store.agents, coveredWidth: panelWidth + 32, selection: selection) { id in
+                selection = id
+                tab = .agents
+            }
             header.frame(maxWidth: .infinity, alignment: .leading).padding(20).allowsHitTesting(false)
             sidebar
         }
