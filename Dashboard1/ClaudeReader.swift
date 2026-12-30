@@ -9,7 +9,7 @@ actor ClaudeReader {
     // MARK: Live agents
 
     private var transcriptPaths: [String: URL] = [:]
-    private var activityCache: [URL: (modified: Date, activity: AgentActivity)] = [:]
+    private var activityCache: [URL: (offset: Int, activity: AgentActivity)] = [:]
 
     func liveAgents() -> [Agent] {
         let files = contents(of: root.appending(path: "sessions")).filter { $0.pathExtension == "json" }
@@ -17,7 +17,7 @@ actor ClaudeReader {
             guard let info = json(at: file),
                   let id = info["sessionId"] as? String,
                   let pid = info["pid"] as? Int,
-                  kill(pid_t(pid), 0) == 0 || errno == EPERM
+                  isRunning(pid, since: info["startedAt"] as? Double)
             else { return nil }
 
             let job = (info["jobId"] as? String).flatMap {
@@ -38,9 +38,22 @@ actor ClaudeReader {
                 subagents: subagents(of: id, since: startedAt)
             )
         }
-        return agents.sorted {
-            ($0.status.rawValue, $1.startedAt) < ($1.status.rawValue, $0.startedAt)
-        }
+        // One session can be open in two processes. Keep the more urgent one.
+        var seen: Set<String> = []
+        return agents
+            .sorted { ($0.status.rawValue, $1.startedAt) < ($1.status.rawValue, $0.startedAt) }
+            .filter { seen.insert($0.id).inserted }
+    }
+
+    /// Process ids get reused, so the process must also have started before its session did.
+    private func isRunning(_ pid: Int, since startedAt: Double?) -> Bool {
+        guard let pid = pid_t(exactly: pid), pid > 0 else { return false }
+        var info = kinfo_proc()
+        var size = MemoryLayout<kinfo_proc>.stride
+        var query = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+        guard sysctl(&query, 4, &info, &size, nil, 0) == 0, size > 0 else { return false }
+        guard let startedAt else { return true }
+        return Double(info.kp_proc.p_starttime.tv_sec) <= startedAt / 1000 + 5
     }
 
     /// Returns nil for a finished background agent, which belongs with past agents.
@@ -57,16 +70,26 @@ actor ClaudeReader {
         }
     }
 
+    /// Reads only what was added since last time and keeps older values the new lines don't replace.
     private func activity(in url: URL, isSubagent: Bool = false) -> AgentActivity {
-        guard let modified = attributes(url)?.modified else { return AgentActivity() }
-        if let cached = activityCache[url], cached.modified == modified { return cached.activity }
-        // Lines can be large, so look further back only if the recent end has no reply in it.
+        guard let size = attributes(url)?.size else { return AgentActivity() }
+        var known = activityCache[url] ?? (0, AgentActivity())
+        if size < known.offset { known = (0, AgentActivity()) }
+        guard size > known.offset,
+              let data = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let end = data.lastIndex(of: 0x0A).map({ $0 + 1 }), end > known.offset
+        else { return known.activity }
+
         var result = AgentActivity()
-        for size: UInt64 in [512_000, 6_000_000] {
-            result = readTail(url, bytes: size, isSubagent: isSubagent)
-            if result.action != nil || result.message != nil { break }
+        result.endedTurn = known.activity.endedTurn   // the new lines may hold no turn at all
+        readBack(data[known.offset..<end], into: &result, isSubagent: isSubagent)
+        result.action = result.action ?? known.activity.action
+        result.message = result.message ?? known.activity.message
+        result.prompt = result.prompt ?? known.activity.prompt
+        for path in known.activity.files where result.files.count < 5 && !result.files.contains(path) {
+            result.files.append(path)
         }
-        activityCache[url] = (modified, result)
+        activityCache[url] = (end, result)
         return result
     }
 
@@ -96,12 +119,11 @@ actor ClaudeReader {
         if let known = subagentInfo[url] { return known }
         let meta = json(at: url.deletingPathExtension().appendingPathExtension("meta.json"))
         var info = SubagentInfo(
-            name: meta?["description"] as? String ?? "Subagent", kind: meta?["agentType"] as? String ?? "", startedAt: .now)
+            name: meta?["description"] as? String ?? "Subagent", kind: meta?["agentType"] as? String ?? "",
+            startedAt: attributes(url)?.created ?? .distantPast)
         // The first user line holds the task and the start time.
-        if let handle = try? FileHandle(forReadingFrom: url) {
-            defer { try? handle.close() }
-            let head = (try? handle.read(upToCount: 256_000)) ?? Data()
-            for line in head.split(separator: UInt8(ascii: "\n")) {
+        if let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
+            for line in data.prefix(8_000_000).split(separator: UInt8(ascii: "\n"), maxSplits: 20) {
                 guard let row = parse(line), row["type"] as? String == "user" else { continue }
                 let content = (row["message"] as? [String: Any])?["content"]
                 info.prompt = content as? String ?? (content as? [[String: Any]])?.lazy.compactMap { $0["text"] as? String }.first
@@ -123,17 +145,18 @@ actor ClaudeReader {
         return match
     }
 
-    private func readTail(_ url: URL, bytes: UInt64, isSubagent: Bool) -> AgentActivity {
-        var result = AgentActivity()
-        guard let handle = try? FileHandle(forReadingFrom: url) else { return result }
-        defer { try? handle.close() }
-        guard let end = try? handle.seekToEnd() else { return result }
-        try? handle.seek(toOffset: end > bytes ? end - bytes : 0)
-        guard let data = try? handle.readToEnd() else { return result }
-
+    /// Newest line first, until everything is known and at least 512 KB has been covered.
+    private func readBack(_ data: Data, into result: inout AgentActivity, isSubagent: Bool) {
+        let markers = ["assistant", "user", "last-prompt"].map { Data(#""type":"\#($0)""#.utf8) }
         var isNewest = true
-        for range in lineRanges(data).reversed() {
-            guard let row = parse(data.subdata(in: range)) else { continue }
+        var end = data.endIndex
+        while end > data.startIndex,
+              data.endIndex - end < 512_000 || result.action == nil || result.message == nil
+                || (result.prompt == nil && !isSubagent) {
+            let start = data[..<(end - 1)].lastIndex(of: 0x0A).map { $0 + 1 } ?? data.startIndex
+            let line = data[start..<end]
+            end = start
+            guard markers.contains(where: { line.range(of: $0) != nil }), let row = parse(line) else { continue }
             if isNewest, let type = row["type"] as? String, type == "user" || type == "assistant" {
                 isNewest = false
                 result.endedTurn = endsTurn(row)
@@ -153,6 +176,8 @@ actor ClaudeReader {
                           let name = block["name"] as? String else { continue }
                     let input = block["input"] as? [String: Any] ?? [:]
                     if result.action == nil { result.action = describe(name, input) }
+                    // Subagents deliver their report through this tool rather than as a message.
+                    if name == "SubagentHandback", result.message == nil { result.message = input["message"] as? String }
                     if ["Edit", "Write", "NotebookEdit"].contains(name),
                        let path = (input["file_path"] ?? input["notebook_path"]) as? String,
                        !result.files.contains(path), result.files.count < 5 {
@@ -162,7 +187,6 @@ actor ClaudeReader {
             default: break
             }
         }
-        return result
     }
 
     private func endsTurn(_ row: [String: Any]) -> Bool {
@@ -275,7 +299,11 @@ actor ClaudeReader {
     private func summarize() -> History {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        let window = (0..<14).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        // Some time zones skip midnight when clocks change, so always return to the start of the day.
+        func daysBefore(_ day: Date, _ count: Int) -> Date {
+            calendar.startOfDay(for: calendar.date(byAdding: .day, value: -count, to: day)!)
+        }
+        let window = (0..<14).reversed().map { daysBefore(today, $0) }
 
         var sessions: [String: PastSession] = [:]
         var days = Dictionary(uniqueKeysWithValues: window.map { ($0, DayUsage(day: $0)) })
@@ -285,14 +313,19 @@ actor ClaudeReader {
         var subagentURLs: [String: [(url: URL, last: Date)]] = [:]
         var counted: Set<String> = []   // resumed sessions copy earlier replies into a new file
 
-        for (url, digest) in digests where !digest.replies.isEmpty {
+        // Forked sessions repeat replies from the original. The fullest transcript owns them,
+        // and a session that owns nothing is just a copy.
+        var owners: Set<String> = []
+        let ordered = digests.filter { !$0.value.replies.isEmpty }
+            .sorted { ($1.value.replies.count, $0.key.path) < ($0.value.replies.count, $1.key.path) }
+        for (url, digest) in ordered {
             // projects/<project>/<session>.jsonl, or .../<session>/subagents/<agent>.jsonl
-            let parts = url.pathComponents.dropFirst(projects.pathComponents.count + 1)
-            guard let first = parts.first else { continue }
-            let id = first.replacingOccurrences(of: ".jsonl", with: "")
-            let isMain = parts.count == 1
+            let parts = url.pathComponents
+            let nested = parts.lastIndex(of: "subagents")
+            let isMain = nested == nil
+            let id = nested.map { parts[$0 - 1] } ?? url.deletingPathExtension().lastPathComponent
 
-            if parts.count > 1 { subagentURLs[id, default: []].append((url, digest.replies.values.map(\.time).max() ?? .distantPast)) }
+            if !isMain { subagentURLs[id, default: []].append((url, digest.replies.values.map(\.time).max() ?? .distantPast)) }
 
             var session = sessions[id] ?? PastSession(
                 id: id, title: "", folder: digest.folder ?? "", lastActive: .distantPast, outputTokens: 0)
@@ -303,11 +336,13 @@ actor ClaudeReader {
             }
             for (replyID, reply) in digest.replies {
                 session.lastActive = max(session.lastActive, reply.time)
+                guard counted.insert(replyID).inserted else { continue }
+                owners.insert(id)
                 session.outputTokens += reply.outputTokens
 
                 let day = calendar.startOfDay(for: reply.time)
                 activeDays.insert(day)
-                guard days[day] != nil, counted.insert(replyID).inserted else { continue }
+                guard days[day] != nil else { continue }
                 days[day]?.outputTokens += reply.outputTokens
                 days[day]?.replies += 1
                 sessionsByDay[day, default: []].insert(id)
@@ -322,14 +357,14 @@ actor ClaudeReader {
 
         // A streak survives until a full day is missed, so it may end yesterday.
         var streak = 0
-        var cursor = activeDays.contains(today) ? today : calendar.date(byAdding: .day, value: -1, to: today)!
+        var cursor = activeDays.contains(today) ? today : daysBefore(today, 1)
         while activeDays.contains(cursor) {
             streak += 1
-            cursor = calendar.date(byAdding: .day, value: -1, to: cursor)!
+            cursor = daysBefore(cursor, 1)
         }
 
         return History(
-            sessions: sessions.values.map {
+            sessions: sessions.values.filter { owners.contains($0.id) }.map {
                 var session = $0
                 if session.title.isEmpty { session.title = "Untitled session" }
                 return session
@@ -347,30 +382,20 @@ actor ClaudeReader {
         (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     }
 
-    /// Much faster than `split` on large data.
-    private func lineRanges(_ data: Data) -> [Range<Int>] {
-        data.withUnsafeBytes { buffer in
-            guard let base = buffer.baseAddress else { return [] }
-            var ranges: [Range<Int>] = []
-            var start = 0
-            while start < buffer.count {
-                let found = memchr(base + start, 0x0A, buffer.count - start)
-                let end = found.map { base.distance(to: UnsafeRawPointer($0)) } ?? buffer.count
-                if end > start { ranges.append(start..<end) }
-                start = end + 1
-            }
-            return ranges
-        }
-    }
-
-    private func attributes(_ url: URL) -> (size: Int, modified: Date)? {
+    private func attributes(_ url: URL) -> (size: Int, modified: Date, created: Date)? {
         guard let info = try? FileManager.default.attributesOfItem(atPath: url.path),
               let size = info[.size] as? Int, let modified = info[.modificationDate] as? Date else { return nil }
-        return (size, modified)
+        return (size, modified, info[.creationDate] as? Date ?? modified)
     }
 
+    private var lastGoodJSON: [URL: [String: Any]] = [:]
+
+    /// Claude Code rewrites these small files in place, so a read can catch one half-written.
+    /// The previous version stands in until the next poll.
     private func json(at url: URL) -> [String: Any]? {
-        (try? Data(contentsOf: url)).flatMap(parse)
+        guard let data = try? Data(contentsOf: url) else { lastGoodJSON[url] = nil; return nil }
+        if let value = parse(data) { lastGoodJSON[url] = value }
+        return lastGoodJSON[url]
     }
 
     private func parse(_ data: Data) -> [String: Any]? {
