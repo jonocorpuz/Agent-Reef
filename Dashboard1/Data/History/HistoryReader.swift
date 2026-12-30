@@ -2,8 +2,13 @@ import Foundation
 
 /// Gathers usage and past sessions from every transcript on this Mac.
 actor HistoryReader {
+    /// The cache is rewritten whole, so that waits until reading this much again would cost more.
+    private static let unsavedBytesLimit = 50_000_000
+
     private let folder = ClaudeFolder()
-    private var digests: [URL: TranscriptDigest] = [:]
+    private let cache = HistoryCache()
+    private lazy var digests = cache.load()
+    private var unsavedBytes = 0
     private var descriptions = JSONFileReader()
     private var subagentNames: [URL: String] = [:]
     private var latest: (day: Date, history: History)?
@@ -12,6 +17,7 @@ actor HistoryReader {
     /// Returns nil if the task was cancelled. What was read until then is kept for next time.
     func history() -> History? {
         let hasNews = readTranscripts()
+        saveIfWorthwhile()
         guard !Task.isCancelled else { return nil }
 
         // Even without news, the days shown move along at midnight.
@@ -48,7 +54,14 @@ actor HistoryReader {
         var digest = known ?? TranscriptDigest(of: file)
         digest.readNewLines(of: transcript)
         digests[url] = digest
+        unsavedBytes += digest.offset - (known?.offset ?? 0)
         return true
+    }
+
+    private func saveIfWorthwhile() {
+        guard unsavedBytes >= Self.unsavedBytesLimit else { return }
+        cache.save(digests)
+        unsavedBytes = 0
     }
 
     private func subagentName(at transcript: URL) -> String {
