@@ -5,7 +5,7 @@ struct ContentView: View {
 
     let store: DashboardStore
     @AppStorage("tab") private var tab = Tab.agents
-    @AppStorage("selection") private var selection: String?
+    @State private var selection: String?
 
     private let panelWidth: CGFloat = 380
 
