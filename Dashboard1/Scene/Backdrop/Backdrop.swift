@@ -18,6 +18,7 @@ nonisolated struct Backdrop {
         above = Self.painted(layout, by: [
             SkyPainter(layout: layout),
             IslandPainter(layout: layout),
+            LighthousePainter(layout: layout),
             SeaSurfacePainter(layout: layout),
             CliffPainter(layout: layout, side: .above),
         ])

@@ -55,6 +55,12 @@ nonisolated struct SceneLayout: Equatable, Sendable {
         return (1 - offset * offset) * islandHeight
     }
 
+    /// The lowest row of island ground under something standing on it, so that nothing floats above a slope.
+    func islandGround(under columns: Range<Int>) -> Int {
+        let rise = min(islandRise(atColumn: columns.lowerBound), islandRise(atColumn: columns.upperBound - 1))
+        return horizon - Int(rise)
+    }
+
     // MARK: Cliff
 
     /// Width of the cliff on the left at a given row.
