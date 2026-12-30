@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The app's name, and how many agents are in each status.
 struct ReefHeader: View {
-    let store: DashboardStore
+    let agents: [Agent]
 
     /// Room for the window's close, minimize and zoom buttons.
     private static let windowButtonsHeight: CGFloat = 16
@@ -21,11 +21,11 @@ struct ReefHeader: View {
 
     private var counts: some View {
         HStack(spacing: 14) {
-            if store.agents.isEmpty {
+            if agents.isEmpty {
                 Text("No agents running").font(.pixel(14)).foregroundStyle(Palette.cream)
             }
             ForEach(presentStatuses, id: \.self) { status in
-                let count = store.count(status)
+                let count = count(of: status)
                 HeaderCount(status: status, number: "\(count)", label: label(for: status, count: count))
             }
             if runningSubagents > 0 {
@@ -35,11 +35,13 @@ struct ReefHeader: View {
     }
 
     private var presentStatuses: [AgentStatus] {
-        AgentStatus.allCases.filter { store.count($0) > 0 }
+        AgentStatus.allCases.filter { count(of: $0) > 0 }
     }
 
+    private func count(of status: AgentStatus) -> Int { agents.count { $0.status == status } }
+
     private var runningSubagents: Int {
-        store.agents.reduce(0) { $0 + $1.runningSubagents.count }
+        agents.reduce(0) { $0 + $1.runningSubagents.count }
     }
 
     /// Completes a sentence such as "1 needs you" or "2 need you".

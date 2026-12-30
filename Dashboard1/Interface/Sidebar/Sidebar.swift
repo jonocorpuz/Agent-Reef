@@ -2,6 +2,8 @@ import SwiftUI
 
 /// The tabs, with the chosen panel scrolling below them.
 struct Sidebar: View {
+    let agents: [Agent]
+    /// Where the history comes from.
     let store: DashboardStore
     @Binding var tab: SidebarTab
     @Binding var selection: String?
@@ -32,11 +34,11 @@ struct Sidebar: View {
     @ViewBuilder private var panel: some View {
         switch tab {
         case .agents:
-            AgentsPanel(agents: store.agents, selection: $selection)
+            AgentsPanel(agents: agents, selection: $selection)
         case .stats where store.hasLoadedHistory:
             StatsPanel(history: store.history)
         case .pastAgents where store.hasLoadedHistory:
-            PastAgentsPanel(sessions: store.pastSessions)
+            PastAgentsPanel(sessions: store.pastSessions(besides: agents))
         case .stats, .pastAgents:
             EmptyNote(text: "Reading your transcripts…")
         }

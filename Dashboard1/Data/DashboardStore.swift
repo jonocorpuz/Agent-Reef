@@ -22,8 +22,8 @@ import Observation
 
     init() { followLiveAgents() }
 
-    /// Every session that isn't active right now, newest first.
-    var pastSessions: [PastSession] {
+    /// Every session except those of the given agents, newest first.
+    func pastSessions(besides agents: [Agent]) -> [PastSession] {
         let active = Set(agents.map(\.id))
         return history.sessions.filter { !active.contains($0.id) }
     }
