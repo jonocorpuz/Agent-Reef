@@ -25,7 +25,9 @@ nonisolated struct Backdrop {
         below = Self.painted(layout, by: [
             UnderwaterPainter(layout: layout),
             CliffPainter(layout: layout, side: .below),
+            GardenPainter(layout: layout, part: .distant),
             SeabedPainter(layout: layout),
+            GardenPainter(layout: layout, part: .near),
         ])
     }
 
