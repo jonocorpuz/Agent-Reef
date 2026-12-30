@@ -6,6 +6,9 @@ enum SidebarTab: String, CaseIterable {
     case stats = "Stats"
     case pastAgents = "Past agents"
 
+    /// Whether the panel is built from past transcripts rather than from what's running now.
+    var showsHistory: Bool { self != .agents }
+
     /// Pressed together with Command.
     var shortcut: KeyEquivalent {
         switch self {

@@ -6,7 +6,7 @@ struct ModelUsageList: View {
 
     var body: some View {
         let peak = models.first?.outputTokens ?? 0
-        StatsCard(title: "By model, last 14 days") {
+        StatsCard(title: "By model, last \(History.daysShown) days") {
             if models.isEmpty {
                 Text("No replies in this period.").captionStyle()
             }

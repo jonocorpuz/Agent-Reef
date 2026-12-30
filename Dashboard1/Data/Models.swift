@@ -81,9 +81,12 @@ nonisolated struct ModelUsage: Identifiable, Sendable, Equatable {
 
 nonisolated struct History: Sendable, Equatable {
     var sessions: [PastSession] = []
-    /// The last 14 days, oldest first, including days with no activity.
+    /// How many days the usage numbers go back, today included.
+    static let daysShown = 14
+
+    /// The last days, oldest first, including days with no activity.
     var days: [DayUsage] = []
-    /// Output tokens by model over the last 14 days.
+    /// Output tokens by model over those days.
     var models: [ModelUsage] = []
     var streak = 0
 }

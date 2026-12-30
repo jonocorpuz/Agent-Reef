@@ -19,6 +19,10 @@ struct ContentView: View {
         .ignoresSafeArea()
         .frame(minWidth: 900, minHeight: 600)
         .preferredColorScheme(.dark)
+        // Reading the history takes work, so it's only done while a panel shows it.
+        .onAppear { store.isHistoryVisible = tab.showsHistory }
+        .onChange(of: tab) { store.isHistoryVisible = tab.showsHistory }
+        .onDisappear { store.isHistoryVisible = false }
     }
 
     private func open(_ id: String) {

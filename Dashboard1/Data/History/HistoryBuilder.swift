@@ -2,8 +2,6 @@ import Foundation
 
 /// Adds up the digests of all transcripts into what the stats and past agents panels show.
 nonisolated struct HistoryBuilder {
-    private static let daysShown = 14
-
     private struct SubagentRun {
         var name: String
         var lastReply: Date
@@ -29,7 +27,7 @@ nonisolated struct HistoryBuilder {
     private init(today: Date) {
         let dayMath = dayMath
         self.today = today
-        window = (0..<Self.daysShown).reversed().map { dayMath.day(today, minus: $0) }
+        window = (0..<History.daysShown).reversed().map { dayMath.day(today, minus: $0) }
         days = Dictionary(uniqueKeysWithValues: window.map { ($0, DayUsage(day: $0)) })
     }
 

@@ -10,7 +10,7 @@ import Observation
     private(set) var hasLoadedHistory = false
 
     /// Whether the stats or past agents are on screen. The history is only read while they are.
-    var isHistoryVisible: Bool {
+    var isHistoryVisible = false {
         didSet { if isHistoryVisible != oldValue { followHistoryIfVisible() } }
     }
 
@@ -20,11 +20,7 @@ import Observation
     @ObservationIgnored private let historyReader = HistoryReader()
     @ObservationIgnored private var historyTask: Task<Void, Never>?
 
-    init(isHistoryVisible: Bool = true) {
-        self.isHistoryVisible = isHistoryVisible
-        followLiveAgents()
-        followHistoryIfVisible()
-    }
+    init() { followLiveAgents() }
 
     /// Every session that isn't active right now, newest first.
     var pastSessions: [PastSession] {
@@ -52,7 +48,7 @@ import Observation
             while !Task.isCancelled {
                 if let latest = await historyReader.history() {
                     if latest != history { history = latest }
-                    hasLoadedHistory = true
+                    if !hasLoadedHistory { hasLoadedHistory = true }
                 }
                 try? await Task.sleep(for: Self.historyInterval, tolerance: Self.historyInterval / 10)
             }

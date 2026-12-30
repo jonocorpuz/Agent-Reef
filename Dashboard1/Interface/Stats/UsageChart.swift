@@ -17,7 +17,7 @@ struct UsageChart: View {
     private var caption: String {
         guard let day = days.first(where: { $0.day == hovered }) else {
             let total = days.reduce(0) { $0 + $1.outputTokens }
-            return "\(compactNumber(total)) in the last 14 days"
+            return "\(compactNumber(total)) in the last \(History.daysShown) days"
         }
         let replies = CountedNoun.reply.phrase(for: day.replies)
         return "\(day.day.monthAndDay): \(compactNumber(day.outputTokens)) tokens, \(replies)"
