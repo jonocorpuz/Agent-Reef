@@ -1,13 +1,12 @@
-import AppKit
 import SwiftUI
 
-@main struct MyApp: App {
+@main struct ClaudeReefApp: App {
     @State private var store = DashboardStore()
 
     init() { PixelFont.register() }
 
     var body: some Scene {
-        Window("Claude Reef", id: "main") {
+        Window("Claude Reef", id: WindowID.main) {
             ContentView(store: store)
         }
         .windowStyle(.hiddenTitleBar)
@@ -16,10 +15,12 @@ import SwiftUI
         MenuBarExtra {
             MenuBarPanel(store: store)
         } label: {
-            Image(nsImage: MenuBarIcon.image)
-                .accessibilityLabel(
-                    "Claude Reef, \(store.count(.waiting)) waiting for you, \(store.count(.working)) working")
+            Image(nsImage: MenuBarIcon.image).accessibilityLabel(menuBarLabel)
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private var menuBarLabel: String {
+        "Claude Reef, \(store.count(.waiting)) waiting for you, \(store.count(.working)) working"
     }
 }

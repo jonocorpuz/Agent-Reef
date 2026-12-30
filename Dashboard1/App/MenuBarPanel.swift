@@ -1,37 +1,56 @@
 import AppKit
 import SwiftUI
 
+/// Opens from the menu bar: every running agent at a glance, and a way into the reef.
 struct MenuBarPanel: View {
     let store: DashboardStore
     @Environment(\.openWindow) private var openWindow
 
-    private var rows: some View {
-        VStack(alignment: .leading, spacing: 12) { ForEach(store.agents) { AgentRow(agent: $0) } }
-    }
+    private static let width: CGFloat = 320
+    /// With more agents than this, the list scrolls instead of growing.
+    private static let mostRowsWithoutScrolling = 6
+    private static let scrollingListHeight: CGFloat = 420
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if store.agents.isEmpty {
-                Text("No agents running").font(.pixel(15)).foregroundStyle(Palette.muted)
-            }
-            if store.agents.count > 6 {
-                ScrollView { rows }.frame(height: 420)
-            } else {
-                rows
-            }
-            HStack {
-                Button("Open reef") {
-                    openWindow(id: "main")
-                    NSApp.activate()
-                }
-                .buttonStyle(PixelButtonStyle.prominent)
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PixelButtonStyle.standard)
-            }
+            agentList
+            buttons
         }
         .padding(14)
-        .frame(width: 320)
+        .frame(width: Self.width)
         .background(Palette.panel)
         .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder private var agentList: some View {
+        if store.agents.isEmpty {
+            Text("No agents running")
+                .font(.pixel(15))
+                .foregroundStyle(Palette.muted)
+                .padding(.bottom, 12)
+        } else if store.agents.count > Self.mostRowsWithoutScrolling {
+            ScrollView { rows }.frame(height: Self.scrollingListHeight)
+        } else {
+            rows
+        }
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(store.agents) { AgentRow(agent: $0) }
+        }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Button("Open reef", action: openReef).buttonStyle(PixelButtonStyle.prominent)
+            Spacer()
+            Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PixelButtonStyle.standard)
+        }
+    }
+
+    private func openReef() {
+        openWindow(id: WindowID.main)
+        NSApp.activate()
     }
 }
