@@ -35,6 +35,11 @@ nonisolated struct PixelColor: Hashable, Sendable {
             alpha: alpha)
     }
 
+    /// The same color, from invisible at 0 to solid at 1.
+    func withOpacity(_ opacity: Double) -> PixelColor {
+        PixelColor(red: red, green: green, blue: blue, alpha: UInt8(opacity * 255))
+    }
+
     private static func mix(_ from: UInt8, _ to: UInt8, _ amount: Double) -> UInt8 {
         UInt8(Double(from) + (Double(to) - Double(from)) * amount)
     }
