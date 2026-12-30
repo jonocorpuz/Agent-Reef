@@ -88,7 +88,15 @@ nonisolated struct SceneLayout: Equatable, Sendable {
     // MARK: Seabed
 
     /// The first row of sand at a given column.
+    ///
+    /// Sand covers at most 12% of the height, which leaves room for the creatures that rest just above it.
     func seabedRow(atColumn x: Int) -> Int {
-        height - Int(9 + SceneNoise.smooth(Double(x) / 18, 21) * 7)
+        let x = Double(x)
+        let dunes = 0.5 + 0.3 * sin(x * 0.047 + 3.5) + 0.2 * sin(x * 0.113 + 2)
+        // Stretching the noise past its limits flattens its peaks into shelves and its valleys into dips.
+        let shelves = (SceneNoise.smooth(x / 30, 80) * 3 - 1).clamped(to: 0...1)
+        let bumps = SceneNoise.smooth(x / 5, 23)
+        let sandShare = 0.038 + dunes * 0.03 + shelves * 0.046 + bumps * 0.008
+        return height - Int(Double(height) * min(sandShare, 0.12))
     }
 }
