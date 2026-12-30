@@ -263,3 +263,33 @@ enum MenuBarIcon {
         return image
     }()
 }
+
+/// The name as hand-drawn pixels, because the pixel font's "C" reads as an "O".
+struct LogoView: View {
+    private static let sprite = Sprite("""
+    .kkkkkkkkkkk.................kkkk..........kkkkkkkk................kkkkk
+    kklllllkkllk.................kllk..........kllllllkk..............kklllk
+    kllkkkllkllkkkkkkkkkkkkkkkkkkkllkkkkkkk....kllkkkllkkkkkkk.kkkkkkkkllkkk
+    kllkkkkkkllkkllllkkllkkllkklllllkkllllkk...kllkkkllkkllllkkkllllkklllllk
+    kllk.kkkkllkkkkkllkllkkllkllkkllkllkkllk...kllllllkkllkkllkllkkllkkllkkk
+    kllk....kllkklllllkllkkllkllkkllkllllllk...kllkllkkkllllllkllllllkkllkkk
+    kllk.kkkkllkllkkllkllkkllkllkkllkllkkkkk...kllkkllkkllkkkkkllkkkkkkllk..
+    ksskkksskssksskkssksskkssksskkssksskkssk...ksskkkssksskkssksskksskkssk..
+    kkssssskksskkssssskkssssskkssssskksssskk...ksskkksskksssskkksssskkkssk..
+    kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...kkkk.kkkkkkkkkkkkkkkkkkkkkk..
+    .kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....kkkk.kkkkkkkkkk.kkkkkk.kkkk..
+    """)
+    var pixel: CGFloat = 4
+
+    var body: some View {
+        Canvas { context, _ in
+            Self.sprite.draw(in: context, at: .zero, pixel: pixel, colors: [
+                "k": Palette.ink, "l": Palette.cream, "s": Color(hex: 0xD9BE8C),
+            ])
+        }
+        .frame(width: CGFloat(Self.sprite.width) * pixel, height: CGFloat(Self.sprite.height) * pixel)
+        .accessibilityElement()
+        .accessibilityLabel("Claude Reef")
+        .accessibilityAddTraits(.isHeader)
+    }
+}

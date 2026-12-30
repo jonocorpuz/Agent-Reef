@@ -24,8 +24,7 @@ struct ContentView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Claude Reef").font(.pixel(46)).foregroundStyle(Palette.cream)
-                .shadow(color: Palette.ink, radius: 0, x: 3, y: 4)
+            LogoView()
             HStack(spacing: 14) {
                 ForEach(AgentStatus.allCases, id: \.self) { status in
                     let count = store.count(status)
