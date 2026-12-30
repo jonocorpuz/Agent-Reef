@@ -20,7 +20,7 @@ final class OceanMotion {
     func step(to now: Date, agents: [Agent], size: CGSize, openWidth: CGFloat, isStill: Bool) {
         let elapsed = min(now.timeIntervalSince(lastStep ?? now), 0.5)
         lastStep = now
-        let left: CGFloat = 90, right = max(left + 80, openWidth - 50)
+        let left: CGFloat = 112, right = max(left + 80, openWidth - 50)
 
         let present = Set(agents.flatMap { [$0.id] + $0.runningSubagents.map(\.id) })
         swimmers = swimmers.filter { present.contains($0.key) }
@@ -88,9 +88,9 @@ final class OceanMotion {
 
     private func depthRange(_ status: AgentStatus) -> ClosedRange<Double> {
         switch status {
-        case .waiting: 0.32...0.42
-        case .working: 0.42...0.65
-        case .idle: 0.65...0.88
+        case .waiting: 0.37...0.46
+        case .working: 0.46...0.67
+        case .idle: 0.67...0.89
         }
     }
 
@@ -249,11 +249,17 @@ struct OceanScene: View {
         // Sailboat
         let boat = openWidth * 0.55 + sin(time * 0.05) * 40
         let bob = sin(time * 1.3) * 3
-        fill(context, boat - 20, line - 8 + bob, 10, 1, Color(hex: 0x6B4636))
-        fill(context, boat - 16, line - 4 + bob, 8, 1, Color(hex: 0x4A3028))
-        fill(context, boat, line - 40 + bob, 1, 8, Palette.ink)
-        for row in 0..<6 { fill(context, boat + 4, line - 36 + CGFloat(row) * 4 + bob, CGFloat(row / 2 + 1), 1, Palette.cream) }
-        for row in 0..<4 { fill(context, boat - CGFloat(row + 1) * 4, line - 28 + CGFloat(row) * 4 + bob, CGFloat(row + 1), 1, Palette.coral) }
+        let keel = line + size.height * (OceanBackdrop.waterline - OceanBackdrop.horizon) * 0.45
+        for row in 0..<4 {
+            fill(context, boat - 14 + sin(time * 2 + Double(row)) * 4, keel + 4 + CGFloat(row) * 4, CGFloat(8 - row * 2), 1, Palette.ink.opacity(0.22))
+        }
+        fill(context, boat - 20, keel - 8 + bob, 10, 1, Color(hex: 0x6B4636))
+        fill(context, boat - 16, keel - 4 + bob, 8, 1, Color(hex: 0x4A3028))
+        fill(context, boat, keel - 40 + bob, 1, 8, Palette.ink)
+        for row in 0..<6 { fill(context, boat + 4, keel - 36 + CGFloat(row) * 4 + bob, CGFloat(row / 2 + 1), 1, Palette.cream) }
+        for row in 0..<4 { fill(context, boat - CGFloat(row + 1) * 4, keel - 28 + CGFloat(row) * 4 + bob, CGFloat(row + 1), 1, Palette.coral) }
+
+        drawWaterline(context, size: size, time: time)
 
         // Kelp
         let stalks = max(9, Int(openWidth / 80))
@@ -273,8 +279,70 @@ struct OceanScene: View {
         for i in 0..<16 {
             let rise = (time * 0.025 + Double(i) * 0.37).truncatingRemainder(dividingBy: 1)
             let x = openWidth * CGFloat((Double(i) * 0.618).truncatingRemainder(dividingBy: 1)) + sin(rise * 20) * 6
-            fill(context, x, size.height - 50 - (size.height * 0.62) * rise, 1, 1, Palette.cream.opacity(0.35))
+            fill(context, x, size.height - 50 - (size.height * (1 - OceanBackdrop.waterline) - 74) * rise, 1, 1, Palette.cream.opacity(0.35))
         }
+    }
+
+    /// The near edge of the water: rolling waves, and a bigger swell that regularly breaks on the rock.
+    private func drawWaterline(_ context: GraphicsContext, size: CGSize, time: Double) {
+        let rows = Int((size.height / pixel).rounded(.up)), columns = Int((size.width / pixel).rounded(.up))
+        let middle = Int(Double(rows) * OceanBackdrop.waterline), cut = middle - OceanBackdrop.waveRoom
+        let shore = OceanBackdrop.rockWidth(row: middle, height: rows)
+
+        let period = 6.0
+        let sinceImpact = time.truncatingRemainder(dividingBy: period)
+        let swell = shore + (period - sinceImpact) * 15   // reaches the rock exactly at impact
+        let swellHeight = 5.5 * max(0, 1 - (swell - shore) / 75)
+        let surge = 6 * exp(-sinceImpact * 2.2) * cos(sinceImpact * 5)
+
+        var above = Path(), below = Path(), foam = Path(), glow = Path()
+        func add(_ path: inout Path, _ x: Int, _ y: Int, _ w: Int = 1, _ h: Int = 1) {
+            path.addRect(CGRect(x: CGFloat(x) * pixel, y: CGFloat(y) * pixel, width: CGFloat(w) * pixel, height: CGFloat(h) * pixel))
+        }
+        var previous: Int?
+        for column in Int(shore)..<max(columns, Int(shore) + 1) {
+            let x = Double(column)
+            var height = 1.1 * sin(x * 0.055 + time * 1.1) + 0.8 * sin(x * 0.13 - time * 1.6) + 0.4 * sin(x * 0.31 + time * 2.3)
+            height += swellHeight * exp(-pow((x - swell) / 7, 2))
+            if time > 0 { height += surge * exp(-(x - shore) / 6) }
+            let top = middle - Int(height.rounded())
+
+            if top > cut { add(&above, column, cut, 1, top - cut) } else if top < cut { add(&below, column, top, 1, cut - top) }
+            // Foam covers steps in the wave too, so the line never breaks.
+            let reach = max(1, abs((previous ?? top) - top))
+            add(&foam, column, min(top, previous ?? top), 1, reach)
+            if height > 2.6 { add(&foam, column, top + 1) }
+            add(&glow, column, max(top, previous ?? top) + 1, 1, 2)
+            previous = top
+        }
+        let style = FillStyle(antialiased: false)
+        context.fill(above, with: .color(Color(hex: OceanBackdrop.nearSurface)), style: style)
+        context.fill(below, with: .color(Color(hex: OceanBackdrop.shallows)), style: style)
+        context.fill(glow, with: .color(Color(hex: 0x9CCBBE).opacity(0.7)), style: style)
+        context.fill(foam, with: .color(Color(hex: 0xF3F4DF)), style: style)
+
+        // Spray thrown up by the impact, a little different each time
+        guard time > 0, sinceImpact < 2.2 else { return }
+        let wave = Int(time / period) % 1000
+        func chance(_ i: Int) -> Double { abs(sin(Double(i * 73 + wave * 131)) * 43758.5).truncatingRemainder(dividingBy: 1) }
+        let power = 0.75 + 0.25 * chance(999)
+        var spray = Path(), mist = Path()
+        for i in 0..<46 {
+            let age = sinceImpact - chance(i + 300) * 0.25
+            guard age > 0 else { continue }
+            let x = shore + (chance(i) * 17 - 2) * age
+            let y = Double(middle) - 2 - (14 + chance(i + 100) * 40) * power * age + 34 * age * age
+            guard y < Double(middle) else { continue }
+            let big = age < 0.45 && i % 3 == 0 ? 2 : 1
+            if i % 4 == 0 { add(&mist, Int(x), Int(y), big, big) } else { add(&spray, Int(x), Int(y), big, big) }
+        }
+        // Water running back down the rock
+        for i in 0..<9 {
+            let y = Double(middle) - 14 * chance(i + 500) + sinceImpact * 7
+            if y < Double(middle), sinceImpact > 0.2 { add(&mist, Int(shore) - 1 - Int(chance(i + 600) * 6), Int(y), 1, 2) }
+        }
+        context.fill(mist, with: .color(Color(hex: 0xA9D2C8).opacity(0.85)), style: style)
+        context.fill(spray, with: .color(Color(hex: 0xF7F6E4)), style: style)
     }
 
     /// Faint scanlines, like an old monitor.

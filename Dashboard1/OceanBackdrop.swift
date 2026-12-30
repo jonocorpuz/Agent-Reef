@@ -3,7 +3,20 @@ import Foundation
 
 /// Paints the still scenery into a tiny image that gets scaled up with hard pixel edges.
 nonisolated enum OceanBackdrop {
-    static let horizon = 0.27
+    /// Where the sky meets the far sea.
+    static let horizon = 0.235
+    /// Where the view cuts through the water, close up. Between the two you look across the surface.
+    static let waterline = 0.32
+    /// How far the moving waterline swings either way, in pixels.
+    static let waveRoom = 3
+
+    static let nearSurface: UInt32 = 0x4F8E90
+    static let shallows: UInt32 = 0x6BA5A0
+
+    /// Width of the rock on the left at a given row.
+    static func rockWidth(row: Int, height: Int) -> Double {
+        8 + noise(Double(row) / 9, 11) * 9 + Double(row) / Double(height) * 4
+    }
 
     /// The sun and island grow with tall windows.
     static func scale(height: Double) -> Double { max(1, height / 195) }
@@ -44,8 +57,10 @@ nonisolated enum OceanBackdrop {
     static func image(width: Int, height: Int, openWidth: Int) -> CGImage? {
         guard width > 0, height > 0 else { return nil }
         let sky = [0x6F5C80, 0xB57A7C, 0xE5A678, 0xF7D79B].map { rgb($0) }
-        let sea = [0x6BA5A0, 0x43808A, 0x2B5C6C, 0x1A3D4D, 0x142E3C].map { rgb($0) }
+        let sea = [shallows, 0x43808A, 0x2B5C6C, 0x1A3D4D, 0x142E3C].map { rgb($0) }
+        let surface = [0xB9C3A0, 0x7FAFA3, nearSurface].map { rgb($0) }
         let line = Int(Double(height) * horizon)
+        let cut = Int(Double(height) * waterline) - waveRoom
         let sunX = Int(Double(openWidth) * 0.36), sunY = line - Int(7 * scale(height: Double(height)))
         let scale = scale(height: Double(height))
         let islandX = Int(Double(openWidth) * 0.80)
@@ -70,23 +85,44 @@ nonisolated enum OceanBackdrop {
                         color = Double(line - y) > (1 - offset * offset) * 11 * scale - 2 ? rgb(0x6E8F56)
                             : (noise(Double(x) / 3, Double(y) / 1.5) > 0.5 ? rgb(0x6A5560) : rgb(0x54434F))
                     }
+                } else if y < cut {
+                    // The surface, seen at an angle: ripples get longer and further apart as they come closer
+                    let near = Double(y - line) / Double(cut - line)
+                    color = ramp(surface, near, x, y)
+                    let length = 2 + Int(near * 7)
+                    if random((x + y * 5) / length, y) > 0.86 { color += (rgb(0x2F6B75) - color) * 0.35 }
+                    if random((x + y * 3) / length, y &* 7) > 0.93 { color = rgb(0xC9DEC4) }
+                    let offset = Double(x - islandX) / (21 * scale)
+                    if Double(y - line) < (1 - offset * offset) * 7 * scale, (x + y) % 2 == 0 || y - line < 3 {
+                        color += (rgb(0x3C4F58) - color) * 0.6
+                    }
+                    let spread = 3 + Double(y - line) * 0.7
+                    if abs(Double(x - sunX)) < spread, random(x / 3, y) > 0.5 { color = rgb(0xFBE5B0) }
+                    if y == line { color = rgb(0xE9E3BC) }
                 } else {
-                    let depth = Double(y - line) / Double(height - line)
+                    let depth = Double(y - cut) / Double(height - cut)
                     color = ramp(sea, depth, x, y)
                     // Slanted light from the surface
                     let ray = noise(Double(x) / 9 + Double(y) / 26, 3)
                     if ray > 0.68, depth < 0.6 { color += (rgb(0xCDEBDD) - color) * 0.10 * (1 - depth / 0.6) }
-                    if y == line { color = rgb(0xE9F0D4) }
-                    // Sun glitter
-                    let spread = 3 + Double(y - line) * 0.5
-                    if y - line < 14, abs(Double(x - sunX)) < spread, random(x / 2, y) > 0.6 { color = rgb(0xFBE5B0) }
-                    if y - line < 9, random(x / 3, y &* 7) > 0.95 { color = rgb(0xA9D2C4) }
-                    // Rock wall on the left
-                    let wall = 4 + noise(Double(y) / 9, 11) * 9 + depth * 5
-                    if Double(x) < wall {
-                        let grain = noise(Double(x) / 2.5, Double(y) / 2)
-                        color = Double(x) > wall - 1.5 ? rgb(0x47685F) : (grain > 0.55 ? rgb(0x2A4348) : rgb(0x203439))
+                }
+                // Cliff on the left, from the seabed to a grassy top just above the horizon
+                let rock = rockWidth(row: y, height: height)
+                let clifftop = Double(line) - 10 * scale + pow(Double(x) / 9, 2) + noise(Double(x) / 3, 31) * 2
+                if Double(x) < rock, Double(y) > clifftop {
+                    let grain = noise(Double(x) / 2.5, Double(y) / 2)
+                    let isEdge = Double(x) > rock - 1.5
+                    if Double(y) < clifftop + 2.5 {
+                        color = Double(y) < clifftop + 1 ? rgb(0x8FA862) : rgb(0x5F7F4F)
+                    } else if y < cut - 2 {
+                        color = isEdge ? rgb(0xC08A72) : (grain > 0.62 ? rgb(0x6B5561) : grain > 0.4 ? rgb(0x4E414F) : rgb(0x3C3441))
+                    } else if y < cut + waveRoom * 2 {
+                        color = isEdge ? rgb(0x4E6A62) : rgb(0x29333C)   // wet band
+                    } else {
+                        color = isEdge ? rgb(0x47685F) : (grain > 0.55 ? rgb(0x2A4348) : rgb(0x203439))
                     }
+                }
+                if y > cut {
                     // Seabed
                     let sand = 9 + noise(Double(x) / 18, 21) * 7
                     let above = sand - Double(height - y)
