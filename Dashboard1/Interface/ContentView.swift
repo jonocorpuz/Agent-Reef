@@ -1,86 +1,27 @@
 import SwiftUI
 
+/// The main window: the reef fills it, with the header and the sidebar on top.
 struct ContentView: View {
-    enum Tab: String, CaseIterable { case agents = "Agents", stats = "Stats", past = "Past agents" }
-
     let store: DashboardStore
-    @AppStorage("tab") private var tab = Tab.agents
+    @AppStorage("tab") private var tab = SidebarTab.agents
+    /// The id of the agent or subagent showing its details.
     @State private var selection: String?
-
-    private let panelWidth: CGFloat = 380
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            ReefView(agents: store.agents, coveredWidth: panelWidth + 32, selection: selection) { id in
-                selection = id
-                tab = .agents
-            }
-            header.frame(maxWidth: .infinity, alignment: .leading).padding(20).allowsHitTesting(false)
-            sidebar
+            ReefView(agents: store.agents, coveredWidth: Sidebar.coveredWidth, selection: selection, onSelect: open)
+            ReefHeader(store: store)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .allowsHitTesting(false)
+            Sidebar(store: store, tab: $tab, selection: $selection)
         }
         .ignoresSafeArea()
         .frame(minWidth: 900, minHeight: 600)
         .preferredColorScheme(.dark)
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            LogoView()
-            HStack(spacing: 14) {
-                ForEach(AgentStatus.allCases, id: \.self) { status in
-                    let count = store.count(status)
-                    if count > 0 {
-                        HStack(spacing: 6) {
-                            Rectangle().fill(Palette.status(status)).frame(width: 8, height: 8)
-                            Text("\(count)").font(.digits(13)).foregroundStyle(Palette.cream)
-                            Text(status == .waiting && count > 1 ? "need you" : status.label.lowercased()).font(.pixel(14)).foregroundStyle(Palette.cream)
-                        }
-                    }
-                }
-                let helpers = store.agents.reduce(0) { $0 + $1.runningSubagents.count }
-                if helpers > 0 {
-                    HStack(spacing: 6) {
-                        Text("+ \(helpers)").font(.digits(13))
-                        Text(helpers == 1 ? "subagent" : "subagents").font(.pixel(14))
-                    }
-                    .foregroundStyle(Palette.cream)
-                }
-                if store.agents.isEmpty { Text("No agents running").font(.pixel(14)).foregroundStyle(Palette.cream) }
-            }
-            .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(Palette.ink.opacity(0.8))
-        }
-        .padding(.top, 16)
-    }
-
-    private var sidebar: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(Array(Tab.allCases.enumerated()), id: \.element) { index, item in
-                    Button { tab = item } label: { Text(item.rawValue).frame(maxWidth: .infinity) }
-                        .buttonStyle(tab == item ? PixelButtonStyle.prominent : .quiet)
-                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
-                        .accessibilityAddTraits(tab == item ? .isSelected : [])
-                }
-            }
-            ScrollViewReader { proxy in
-            ScrollView {
-                switch tab {
-                case .agents: AgentsPanel(agents: store.agents, selection: $selection)
-                case .stats where store.hasLoadedHistory: StatsPanel(history: store.history)
-                case .past where store.hasLoadedHistory: PastAgentsPanel(sessions: store.pastSessions)
-                default: EmptyNote(text: "Reading your transcripts…")
-                }
-            }
-            .scrollIndicators(.never)
-            .onChange(of: selection) { _, id in
-                guard let id else { return }
-                Task { proxy.scrollTo(id) }
-            }
-            }
-        }
-        .onExitCommand { selection = nil }
-        .frame(width: panelWidth)
-        .padding(16)
+    private func open(_ id: String) {
+        selection = id
+        tab = .agents
     }
 }
