@@ -58,9 +58,7 @@ struct ContentView: View {
             HStack(spacing: 6) {
                 ForEach(Array(Tab.allCases.enumerated()), id: \.element) { index, item in
                     Button { tab = item } label: { Text(item.rawValue).frame(maxWidth: .infinity) }
-                        .buttonStyle(PixelButtonStyle(
-                            fill: tab == item ? Palette.cream : Palette.panel,
-                            text: tab == item ? Palette.ink : Palette.cream))
+                        .buttonStyle(tab == item ? PixelButtonStyle.prominent : .quiet)
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
                         .accessibilityAddTraits(tab == item ? .isSelected : [])
                 }

@@ -26,7 +26,7 @@ struct PastAgentsPanel: View {
             }
             ForEach(groups, id: \.sessions[0].folder) { group in
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(group.project).font(.system(size: 13, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.gold)
+                    Text(group.project).font(.name).foregroundStyle(Palette.gold)
                         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 4)
                     ForEach(group.sessions) { row($0) }
                 }

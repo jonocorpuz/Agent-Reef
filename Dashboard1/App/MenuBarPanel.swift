@@ -24,9 +24,9 @@ struct MenuBarPanel: View {
                     openWindow(id: "main")
                     NSApp.activate()
                 }
-                .buttonStyle(PixelButtonStyle(fill: Palette.cream, text: Palette.ink))
+                .buttonStyle(PixelButtonStyle.prominent)
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PixelButtonStyle())
+                Button("Quit") { NSApp.terminate(nil) }.buttonStyle(PixelButtonStyle.standard)
             }
         }
         .padding(14)

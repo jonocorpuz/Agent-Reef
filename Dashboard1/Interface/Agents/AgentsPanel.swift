@@ -7,7 +7,7 @@ struct AgentRow: View {
         HStack(spacing: 12) {
             PixelSpriteView(sprite: CreatureLook.forAgent(agent.id).frames[0]).frame(width: 42)
             VStack(alignment: .leading, spacing: 3) {
-                Text(agent.name).font(.system(size: 13, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.cream).lineLimit(1)
+                Text(agent.name).font(.name).foregroundStyle(Palette.cream).lineLimit(1)
                 Text(summary).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1)
                 HStack(spacing: 10) {
                     StatusTag(status: agent.status)
