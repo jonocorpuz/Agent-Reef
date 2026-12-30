@@ -9,8 +9,6 @@ nonisolated struct SkyPainter: BackdropPainter {
     private let cloud = PixelColor(0xFFEBC4)
     private let hills = PixelColor(0x8E7186)
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func paint(on canvas: inout PixelCanvas) {
         for y in 0..<layout.horizon {
             for x in 0..<canvas.width { canvas[x, y] = color(x, y) }
@@ -25,7 +23,7 @@ nonisolated struct SkyPainter: BackdropPainter {
 
         let fromSun = hypot(Double(x - layout.sunX), Double(y - layout.sunY)) / layout.scale
         if fromSun < 8.5 { return sunlight }
-        let isGlow = fromSun < 14 && (x + y).isMultiple(of: 2)
+        let isGlow = fromSun < 14 && isCheckered(x, y)
         return isGlow ? color.mixed(with: sunlight, amount: 0.4) : color
     }
 
@@ -37,7 +35,7 @@ nonisolated struct SkyPainter: BackdropPainter {
     }
 
     private func isHill(_ x: Int, _ y: Int) -> Bool {
-        let height = 3 + SceneNoise.smooth(Double(x) / 22, 40) * 9 - Double(x) / 9
+        let height = 3 + SceneNoise.smooth(Double(x) / 22, seed: 40) * 9 - Double(x) / 9
         return Double(layout.horizon - y) < height
     }
 }

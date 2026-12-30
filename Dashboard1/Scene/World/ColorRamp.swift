@@ -1,5 +1,8 @@
 import Foundation
 
+/// Every other pixel, as on a chessboard. Old games used this to suggest a color in between two others.
+nonisolated func isCheckered(_ x: Int, _ y: Int) -> Bool { (x + y).isMultiple(of: 2) }
+
 /// A gradient in flat bands whose edges are blended with a checker pattern, as old games did.
 nonisolated struct ColorRamp: Sendable {
     private let stops: [PixelColor]

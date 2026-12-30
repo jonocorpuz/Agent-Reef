@@ -15,8 +15,6 @@ nonisolated struct SeabedPainter: BackdropPainter {
     /// How many columns to each side are compared to find the slope of the sand.
     private let slopeReach = 7
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func paint(on canvas: inout PixelCanvas) {
         for x in 0..<canvas.width {
             let top = layout.seabedRow(atColumn: x)

@@ -10,8 +10,6 @@ nonisolated struct Foam: SceneElement {
     /// Waves at least this far above the resting waterline get a thicker crest.
     private let crestHeight = 3
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func draw(on canvas: inout PixelCanvas, at moment: SceneMoment) {
         let shore = Int(layout.shore)
         var previous = moment.surface.first ?? layout.waterline

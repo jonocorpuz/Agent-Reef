@@ -11,8 +11,6 @@ nonisolated struct SeaSurfacePainter: BackdropPainter {
     private let horizonLine = PixelColor(0xE9E3BC)
     private let reflection = PixelColor(0x3C4F58)
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func paint(on canvas: inout PixelCanvas) {
         // Painted past the resting waterline, because the waves dip below it.
         for y in layout.horizon..<min(canvas.height, layout.waterline + WaveModel.reach) {
@@ -43,7 +41,7 @@ nonisolated struct SeaSurfacePainter: BackdropPainter {
 
     private func isIslandReflection(_ x: Int, _ y: Int, _ distance: Int) -> Bool {
         let length = layout.islandRise(atColumn: x) * 0.64
-        let isSolid = distance < 3 || (x + y).isMultiple(of: 2)
+        let isSolid = distance < 3 || isCheckered(x, y)
         return Double(distance) < length && isSolid
     }
 }

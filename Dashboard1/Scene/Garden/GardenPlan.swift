@@ -26,7 +26,7 @@ nonisolated struct GardenPlan {
     private static let cliffMargin = 8
 
     init(layout: SceneLayout) {
-        let firstColumn = Self.columnClearOfCliff(in: layout)
+        let firstColumn = layout.cliffReach(in: layout.waterline..<layout.height) + Self.cliffMargin
         var spots: [Spot] = []
         for (index, (cluster, middle)) in Self.clusters(from: firstColumn, in: layout).enumerated() {
             for (position, member) in cluster.members.enumerated() where middle + member.offset >= firstColumn {
@@ -41,11 +41,6 @@ nonisolated struct GardenPlan {
         self.spots = spots.filter(\.isDistant) + spots.filter { !$0.isDistant }
     }
 
-    private static func columnClearOfCliff(in layout: SceneLayout) -> Int {
-        let widest = (layout.waterline..<layout.height).map(layout.cliffWidth(atRow:)).max() ?? 0
-        return Int(widest) + cliffMargin
-    }
-
     /// Walks along the seabed in uneven steps and picks a composition at every stop.
     private static func clusters(from start: Int, in layout: SceneLayout) -> [(GardenCluster, middle: Int)] {
         var clusters: [(GardenCluster, middle: Int)] = []
@@ -54,7 +49,7 @@ nonisolated struct GardenPlan {
             let cluster = GardenCluster.all[clusters.count % GardenCluster.all.count]
             clusters.append((cluster, Int(middle)))
 
-            let chance = SceneNoise.random(clusters.count, 41)
+            let chance = SceneNoise.random(clusters.count, seed: 41)
             let step = spacing.lowerBound + chance * (spacing.upperBound - spacing.lowerBound)
             middle += Int(middle) < layout.openWidth ? step : step * coveredSpacing
         }

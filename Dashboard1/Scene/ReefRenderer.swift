@@ -35,11 +35,7 @@ struct ReefRenderer {
     // MARK: Scenery
 
     private mutating func drawScenery(at time: Double) {
-        let moment = SceneMoment(
-            time: time,
-            surface: waves.surface(at: time),
-            sinceImpact: waves.timeSinceImpact(at: time),
-            swellNumber: waves.swellNumber(at: time))
+        let moment = waves.moment(at: time)
         backdrop.draw(on: &canvas, surface: moment.surface)
         for element in elements { element.draw(on: &canvas, at: moment) }
     }

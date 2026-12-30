@@ -7,8 +7,6 @@ nonisolated struct LighthousePainter: BackdropPainter {
     /// Columns of grass between the tower and the cottage.
     private let gardenWidth = 2
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func paint(on canvas: inout PixelCanvas) {
         let lighthouse = Lighthouse(layout: layout)
         paintCottage(rightOf: lighthouse, on: &canvas)

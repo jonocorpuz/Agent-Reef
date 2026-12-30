@@ -13,11 +13,6 @@ nonisolated struct FunnelSmoke: SceneElement {
     private let breeze = 1.0
     private let opacity = 0.7
 
-    init(funnel: BoatModel.Funnel, route: BoatRoute) {
-        self.funnel = funnel
-        self.route = route
-    }
-
     func draw(on canvas: inout PixelCanvas, at moment: SceneMoment) {
         for puff in 0..<puffCount {
             let progress = (moment.time / lifetime + Double(puff) / Double(puffCount)).fractionalPart

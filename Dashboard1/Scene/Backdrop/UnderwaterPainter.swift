@@ -8,8 +8,6 @@ nonisolated struct UnderwaterPainter: BackdropPainter {
     private let light = PixelColor(0xCDEBDD)
     private let lightReach = 0.6
 
-    init(layout: SceneLayout) { self.layout = layout }
-
     func paint(on canvas: inout PixelCanvas) {
         // Painted from above the resting waterline, because the waves rise over it.
         for y in max(0, layout.waterline - WaveModel.reach)..<canvas.height {
@@ -20,7 +18,7 @@ nonisolated struct UnderwaterPainter: BackdropPainter {
     private func color(_ x: Int, _ y: Int) -> PixelColor {
         let depth = max(0, Double(y - layout.waterline) / Double(max(layout.height - layout.waterline, 1)))
         let color = water.color(at: depth, x: x, y: y)
-        let isLit = SceneNoise.smooth(Double(x) / 9 + Double(y) / 26, 3) > 0.68
+        let isLit = SceneNoise.smooth(Double(x) / 9 + Double(y) / 26, seed: 3) > 0.68
         guard isLit, depth < lightReach else { return color }
         return color.mixed(with: light, amount: 0.10 * (1 - depth / lightReach))
     }

@@ -22,11 +22,6 @@ nonisolated struct CliffPainter: BackdropPainter {
     private let grass = PixelColor(0x8FA862)
     private let grassShade = PixelColor(0x5F7F4F)
 
-    init(layout: SceneLayout, side: Side) {
-        self.layout = layout
-        self.side = side
-    }
-
     func paint(on canvas: inout PixelCanvas) {
         let shades = side == .above ? Shades.dry : .submerged
         for y in 0..<canvas.height {

@@ -47,7 +47,7 @@ nonisolated struct LighthouseBeam: SceneElement {
             let color = light.withOpacity(beamOpacity * fade * abs(sideways))
             for y in middle - halfWidth...middle + halfWidth {
                 // Close to the lamp the beam is a solid line, further out a loose checker pattern.
-                if halfWidth == 0 || (x + y).isMultiple(of: 2) { canvas.plot(x, y, color) }
+                if halfWidth == 0 || isCheckered(x, y) { canvas.plot(x, y, color) }
             }
         }
     }

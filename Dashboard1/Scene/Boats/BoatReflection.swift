@@ -15,13 +15,6 @@ nonisolated struct BoatReflection: SceneElement {
     /// Every so many rows, a ripple hides the reflection.
     private let rippleSpacing = 3
 
-    init(sprite: PixelSprite, isFlipped: Bool, left: Int, top: Int) {
-        self.sprite = sprite
-        self.isFlipped = isFlipped
-        self.left = left
-        self.top = top
-    }
-
     func draw(on canvas: inout PixelCanvas, at moment: SceneMoment) {
         let rows = sprite.height / squash
         for row in 0..<rows where row % rippleSpacing != rippleSpacing - 1 {
