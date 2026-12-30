@@ -1,31 +1,22 @@
 import Foundation
 import Observation
 
+/// Everything the interface shows, kept up to date.
 @Observable final class DashboardStore {
+    private static let historyInterval: Duration = .seconds(60)
+
     private(set) var agents: [Agent] = []
     private(set) var history = History()
     private(set) var hasLoadedHistory = false
 
-    private let reader = LiveAgentReader()
-    // Separate so the first, slow history scan never holds up live status.
-    private let historyReader = HistoryReader()
+    @ObservationIgnored private let liveReader = LiveAgentReader()
+    @ObservationIgnored private let liveChanges = LiveChangeMonitor()
+    // A separate actor, so a long history scan never holds up live status.
+    @ObservationIgnored private let historyReader = HistoryReader()
 
     init() {
-        Task {
-            while true {
-                let latest = await reader.snapshot().agents
-                if latest != agents { agents = latest }
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
-        Task {
-            while true {
-                guard let latest = await historyReader.history() else { return }
-                if latest != history { history = latest }
-                hasLoadedHistory = true
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
+        followLiveAgents()
+        followHistory()
     }
 
     /// Every session that isn't active right now, newest first.
@@ -35,4 +26,27 @@ import Observation
     }
 
     func count(_ status: AgentStatus) -> Int { agents.count { $0.status == status } }
+
+    private func followLiveAgents() {
+        Task(priority: .utility) {
+            for await _ in liveChanges.changes {
+                let latest = await liveReader.snapshot()
+                liveChanges.watchForExit(of: latest.processes)
+                if latest.agents != agents { agents = latest.agents }
+            }
+        }
+    }
+
+    private func followHistory() {
+        // Low priority, so macOS favors the efficient processor cores.
+        Task(priority: .utility) {
+            while !Task.isCancelled {
+                if let latest = await historyReader.history() {
+                    if latest != history { history = latest }
+                    hasLoadedHistory = true
+                }
+                try? await Task.sleep(for: Self.historyInterval, tolerance: Self.historyInterval / 10)
+            }
+        }
+    }
 }
