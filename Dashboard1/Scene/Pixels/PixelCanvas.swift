@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import IOSurface
 
 /// A small image in memory that scenery and creatures are drawn into, one pixel at a time.
 /// Drawing outside its edges is allowed and ignored.
@@ -66,6 +67,23 @@ nonisolated struct PixelCanvas {
 
     // MARK: Output
 
+    /// Copies the finished picture into graphics memory of the same size.
+    func copy(to surface: IOSurface) {
+        surface.lock(options: [], seed: nil)
+        defer { surface.unlock(options: [], seed: nil) }
+
+        // Rows in graphics memory can be padded, so they are copied one at a time.
+        let rowLength = width * MemoryLayout<PixelColor>.stride
+        pixels.withUnsafeBytes { source in
+            for row in 0..<height {
+                let target = UnsafeMutableRawBufferPointer(
+                    start: surface.baseAddress + row * surface.bytesPerRow, count: rowLength)
+                target.copyMemory(from: UnsafeRawBufferPointer(rebasing: source[row * rowLength..<(row + 1) * rowLength]))
+            }
+        }
+    }
+
+    /// For single pictures. Frames of an animation are cheaper to show with `PixelScreen`.
     func makeImage() -> CGImage? {
         let data = pixels.withUnsafeBytes { Data($0) }
         guard let provider = CGDataProvider(data: data as CFData),
@@ -74,7 +92,8 @@ nonisolated struct PixelCanvas {
             width: width, height: height,
             bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
             space: colorSpace,
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+            // Read as whole numbers starting with alpha, which matches the memory order of `PixelColor`.
+            bitmapInfo: [CGBitmapInfo(rawValue: CGImageAlphaInfo.first.rawValue), .byteOrder32Little],
             provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 }

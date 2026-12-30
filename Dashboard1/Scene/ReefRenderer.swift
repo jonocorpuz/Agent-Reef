@@ -1,4 +1,3 @@
-import CoreGraphics
 import Foundation
 
 /// Draws complete frames of the reef for one window size.
@@ -9,7 +8,8 @@ struct ReefRenderer {
     private let waves: WaveModel
     /// Drawn in order, so later elements cover earlier ones.
     private let elements: [any SceneElement]
-    private var canvas: PixelCanvas
+    /// The latest frame.
+    private(set) var canvas: PixelCanvas
 
     init(layout: SceneLayout) {
         self.layout = layout
@@ -26,10 +26,9 @@ struct ReefRenderer {
         ]
     }
 
-    mutating func frame(at time: Double, agents: [Agent], swimmers: [String: Swimmer], selection: String?) -> CGImage? {
+    mutating func drawFrame(at time: Double, agents: [Agent], swimmers: [String: Swimmer], selection: String?) {
         drawScenery(at: time)
         for agent in agents { draw(agent, swimmers: swimmers, selection: selection, time: time) }
-        return canvas.makeImage()
     }
 
     // MARK: Scenery

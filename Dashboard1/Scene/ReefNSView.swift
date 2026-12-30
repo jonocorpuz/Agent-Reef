@@ -1,6 +1,6 @@
 import AppKit
 
-/// Shows the reef by handing small finished images to Core Animation, which scales them up on the
+/// Shows the reef by handing small finished frames to Core Animation, which scales them up on the
 /// graphics chip. SwiftUI isn't involved in individual frames, which keeps animation very cheap.
 final class ReefNSView: NSView {
     struct Content: Equatable {
@@ -19,7 +19,7 @@ final class ReefNSView: NSView {
     private let clock = FrameClock()
     private var lastFrame: Date?
 
-    private let sceneLayer = CALayer()
+    private let screen = PixelScreen()
     private let labels = CreatureLabels()
     private let scanlines = CALayer.scanlines()
 
@@ -27,9 +27,7 @@ final class ReefNSView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.masksToBounds = true
-        sceneLayer.magnificationFilter = .nearest
-        sceneLayer.anchorPoint = .zero
-        [sceneLayer, labels.layer, scanlines].forEach { layer?.addSublayer($0) }
+        [screen.layer, labels.layer, scanlines].forEach { layer?.addSublayer($0) }
         clock.onTick = { [weak self] in self?.drawFrame() }
         setAccessibilityElement(false)   // The agent list offers the same information and actions.
     }
@@ -67,15 +65,11 @@ final class ReefNSView: NSView {
         let now = Date.now
         let time = content.isStill ? WaveModel.period / 2 : now.timeIntervalSinceReferenceDate
         simulation.advance(by: content.isStill ? nil : secondsSinceLastFrame(now), agents: content.agents, layout: layout)
-        let image = renderer?.frame(
+        renderer?.drawFrame(
             at: time, agents: content.agents, swimmers: simulation.swimmers, selection: content.selection)
 
         CALayer.withoutAnimation {
-            sceneLayer.contents = image
-            sceneLayer.frame = CGRect(
-                x: 0, y: 0,
-                width: CGFloat(layout.width) * SceneLayout.pixelSize,
-                height: CGFloat(layout.height) * SceneLayout.pixelSize)
+            if let canvas = renderer?.canvas { screen.show(canvas, pixelSize: SceneLayout.pixelSize) }
             scanlines.frame = bounds
             labels.update(
                 agents: content.agents, swimmers: simulation.swimmers, selection: content.selection,

@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// One pixel, laid out in memory exactly as Core Graphics reads it: red, green, blue, alpha.
+/// One pixel, laid out in memory in the order graphics chips prefer: blue, green, red, alpha.
+/// Finished frames can then be copied to the screen as they are, so don't reorder these.
 nonisolated struct PixelColor: Hashable, Sendable {
-    var red: UInt8
-    var green: UInt8
     var blue: UInt8
+    var green: UInt8
+    var red: UInt8
     var alpha: UInt8
 
     init(red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8) {
