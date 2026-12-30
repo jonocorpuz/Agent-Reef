@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decides what grows and lies where on the seabed. The same layout always gives the same plan,
-/// so the still and the moving parts of the garden can each ask for it and still fit together.
+/// so the backdrop and the moving garden can each ask for it and still fit together.
 nonisolated struct GardenPlan {
     struct Spot {
         let item: GardenItem
@@ -13,8 +13,9 @@ nonisolated struct GardenPlan {
         let seed: Int
     }
 
-    /// Distant spots come first, so that drawing in order puts them behind.
-    let spots: [Spot]
+    let distantSpots: [Spot]
+    /// From back to front, so that drawing in order puts closer things on top.
+    let nearSpots: [Spot]
 
     /// Columns between the middles of two clusters, which leaves open sand in between.
     private static let spacing = 38.0...66.0
@@ -38,7 +39,8 @@ nonisolated struct GardenPlan {
                     seed: index * 100 + position))
             }
         }
-        self.spots = spots.filter(\.isDistant) + spots.filter { !$0.isDistant }
+        distantSpots = spots.filter(\.isDistant)
+        nearSpots = spots.filter { !$0.isDistant }.sorted { ($0.inset, $0.column) < ($1.inset, $1.column) }
     }
 
     /// Walks along the seabed in uneven steps and picks a composition at every stop.

@@ -22,7 +22,7 @@ struct ReefRenderer {
             Foam(layout: layout),
             SeaSpray(layout: layout),
             Bubbles(layout: layout),
-            Seaweed(layout: layout),
+            Garden(layout: layout),
         ]
     }
 

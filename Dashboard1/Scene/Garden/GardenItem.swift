@@ -2,8 +2,13 @@ import Foundation
 
 /// Anything that can be placed on the seabed.
 nonisolated enum GardenItem {
-    /// Painted once, into the still scenery.
+    /// A rock, coral or small find, which never moves.
     case ornament(Ornament)
-    /// Drawn every frame, because it sways.
+    /// A plant that sways.
     case seaweed(SeaweedSpecies)
+
+    var isSeaweed: Bool {
+        if case .seaweed = self { return true }
+        return false
+    }
 }

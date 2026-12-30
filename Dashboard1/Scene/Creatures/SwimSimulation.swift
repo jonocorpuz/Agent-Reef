@@ -102,28 +102,3 @@ final class SwimSimulation {
             y: parent.position.y + row * 6.5)
     }
 }
-
-/// Which water a creature lives in, decided by what its agent is doing.
-nonisolated private struct Habitat {
-    /// Share of the window height, from the top.
-    let depth: ClosedRange<Double>
-    /// Scene pixels per second.
-    let speed: CGFloat
-
-    init(status: AgentStatus) {
-        switch status {
-        case .waiting: (depth, speed) = (0.37...0.46, 0)
-        case .working: (depth, speed) = (0.46...0.67, 8.5)
-        case .idle: (depth, speed) = (0.67...0.89, 1.75)
-        }
-    }
-
-    func area(in layout: SceneLayout) -> CGRect {
-        let left: CGFloat = 28   // clear of the cliff
-        let right = max(left + 20, CGFloat(layout.openWidth) - 12)
-        let height = CGFloat(layout.height)
-        return CGRect(
-            x: left, y: height * depth.lowerBound,
-            width: right - left, height: height * (depth.upperBound - depth.lowerBound))
-    }
-}
