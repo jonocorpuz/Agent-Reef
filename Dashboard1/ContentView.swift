@@ -24,7 +24,7 @@ struct ContentView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Agent Reef").font(.pixel(46)).foregroundStyle(Palette.cream)
+            Text("Claude Reef").font(.pixel(46)).foregroundStyle(Palette.cream)
                 .shadow(color: Palette.ink, radius: 0, x: 3, y: 4)
             HStack(spacing: 14) {
                 ForEach(AgentStatus.allCases, id: \.self) { status in

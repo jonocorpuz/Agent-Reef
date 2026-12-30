@@ -7,7 +7,7 @@ import SwiftUI
     init() { PixelFont.register() }
 
     var body: some Scene {
-        Window("Agent Reef", id: "main") {
+        Window("Claude Reef", id: "main") {
             ContentView(store: store)
         }
         .windowStyle(.hiddenTitleBar)
@@ -22,7 +22,7 @@ import SwiftUI
                 Image(nsImage: MenuBarIcon.image)
                 Text(waiting > 0 ? "\(waiting)!" : "\(store.count(.working))")
             }
-            .accessibilityLabel("Agent Reef, \(waiting) waiting for you, \(store.count(.working)) working")
+            .accessibilityLabel("Claude Reef, \(waiting) waiting for you, \(store.count(.working)) working")
         }
         .menuBarExtraStyle(.window)
     }
