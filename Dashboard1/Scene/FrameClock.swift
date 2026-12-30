@@ -1,19 +1,23 @@
 import Foundation
 
-/// Calls back at a slow, retro frame rate while it is running.
+/// Calls back at a slow, retro frame rate until it is stopped.
+///
+/// Every tick makes the whole system work a little, because the window has to be put together
+/// again. So the number of ticks is what matters most for battery life.
 final class FrameClock {
+    enum Pace { case stopped, calm, lively }
+
     var onTick: (() -> Void)?
 
-    var isRunning = false {
-        didSet {
-            guard isRunning != oldValue else { return }
-            isRunning ? start() : stop()
-        }
+    var pace = Pace.stopped {
+        didSet { if pace != oldValue { restart() } }
     }
 
-    private static let framesPerSecond = 10.0
-    /// Low Power Mode trades smoothness for battery life.
-    private static let lowPowerFramesPerSecond = 5.0
+    private static let livelyFramesPerSecond = 10.0
+    private static let calmFramesPerSecond = 5.0
+    /// The share of a frame by which a tick may be late. This leeway lets the system group it
+    /// with other work instead of waking up just for it.
+    private static let leeway = 0.2
 
     private var timer: Timer?
 
@@ -23,28 +27,31 @@ final class FrameClock {
             name: .NSProcessInfoPowerStateDidChange, object: nil)
     }
 
-    private func start() {
-        stop()
-        let isSaving = ProcessInfo.processInfo.isLowPowerModeEnabled
-        let interval = 1 / (isSaving ? Self.lowPowerFramesPerSecond : Self.framesPerSecond)
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.onTick?() }
+    /// Low Power Mode trades smoothness for battery life.
+    private var framesPerSecond: Double? {
+        switch pace {
+        case .stopped: nil
+        case .lively where !ProcessInfo.processInfo.isLowPowerModeEnabled: Self.livelyFramesPerSecond
+        case .lively, .calm: Self.calmFramesPerSecond
         }
-        // Leeway lets the system group this with other work instead of waking up just for it.
-        timer.tolerance = interval * 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
 
-    private func stop() {
+    private func restart() {
         timer?.invalidate()
-        timer = nil
+        timer = framesPerSecond.map(makeTimer)
+    }
+
+    private func makeTimer(framesPerSecond: Double) -> Timer {
+        let timer = Timer(timeInterval: 1 / framesPerSecond, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onTick?() }
+        }
+        timer.tolerance = timer.timeInterval * Self.leeway
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
     }
 
     // This notification can arrive on any thread.
     @objc nonisolated private func powerStateChanged() {
-        Task { @MainActor in
-            if isRunning { start() }
-        }
+        Task { @MainActor in restart() }
     }
 }

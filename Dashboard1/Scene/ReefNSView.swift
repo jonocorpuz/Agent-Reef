@@ -9,6 +9,7 @@ final class ReefNSView: NSView {
         var selection: String?
         /// True when the system asks for less motion.
         var isStill = false
+        var pace = FrameClock.Pace.stopped
     }
 
     var onSelect: ((String) -> Void)?
@@ -49,10 +50,10 @@ final class ReefNSView: NSView {
         refresh()
     }
 
-    /// Starts or stops the clock as needed, and draws right away so that changes show at once.
+    /// Draws right away, so that changes show at once instead of with the next tick.
     private func refresh() {
         guard !bounds.isEmpty else { return }
-        clock.isRunning = !content.isStill && isOnScreen
+        clock.pace = content.pace
         drawFrame()
     }
 
@@ -82,24 +83,6 @@ final class ReefNSView: NSView {
         defer { lastFrame = now }
         return min(now.timeIntervalSince(lastFrame ?? now), 0.5)
     }
-
-    // MARK: Visibility
-
-    private var isOnScreen: Bool { window?.occlusionState.contains(.visible) ?? false }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        let center = NotificationCenter.default
-        center.removeObserver(self)
-        if let window {
-            center.addObserver(
-                self, selector: #selector(visibilityChanged),
-                name: NSWindow.didChangeOcclusionStateNotification, object: window)
-        }
-        refresh()
-    }
-
-    @objc private func visibilityChanged() { refresh() }
 
     // MARK: Clicks
 
