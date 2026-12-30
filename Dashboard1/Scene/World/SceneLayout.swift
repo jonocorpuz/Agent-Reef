@@ -21,10 +21,10 @@ nonisolated struct SceneLayout: Equatable, Sendable {
     init(width: Int, height: Int, openWidth: Int) {
         self.width = max(width, 1)
         self.height = max(height, 1)
-        self.openWidth = openWidth.clamped(to: 1...max(width, 1))
-        horizon = Int(Double(height) * 0.235)
-        waterline = Int(Double(height) * 0.32)
-        scale = max(1, Double(height) / 195)
+        self.openWidth = openWidth.clamped(to: 1...self.width)
+        horizon = Int(Double(self.height) * 0.235)
+        waterline = Int(Double(self.height) * 0.32)
+        scale = max(1, Double(self.height) / 195)
     }
 
     /// Sizes are rounded up so that dragging the window edge doesn't repaint the scenery at every step.

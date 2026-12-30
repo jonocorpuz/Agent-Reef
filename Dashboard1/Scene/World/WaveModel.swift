@@ -44,7 +44,7 @@ nonisolated struct WaveModel: Sendable {
             let height = rolling
                 + swell * exp(-(fromSwell * fromSwell) / 49)
                 + surge * exp(-max(0, x - shore) / 6)
-            return layout.waterline - Int(height.rounded())
+            return (layout.waterline - Int(height.rounded())).clamped(to: 0...layout.height)
         }
     }
 }

@@ -29,8 +29,8 @@ nonisolated struct Fleet: SceneElement {
     private static func boat(
         _ model: BoatModel, in water: Range<Int>, closeness: Double, startsLeftward: Bool, _ layout: SceneLayout
     ) -> Boat? {
-        guard water.count > model.side.width else { return nil }
         let halfLength = model.side.width / 2 + 1
+        guard water.count >= halfLength * 2 else { return nil }
         return Boat(model: model, route: BoatRoute(
             columns: water.lowerBound + halfLength...water.upperBound - halfLength,
             row: layout.horizon + Int(Double(layout.surfaceDepth) * closeness) + 1,
