@@ -15,12 +15,8 @@ import SwiftUI
         MenuBarExtra {
             MenuBarPanel(store: store)
         } label: {
-            Image(nsImage: MenuBarIcon.image).accessibilityLabel(menuBarLabel)
+            MenuBarLabel(store: store)
         }
         .menuBarExtraStyle(.window)
-    }
-
-    private var menuBarLabel: String {
-        "Claude Reef, \(store.count(.waiting)) waiting for you, \(store.count(.working)) working"
     }
 }
