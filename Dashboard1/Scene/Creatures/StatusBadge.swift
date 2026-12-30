@@ -15,7 +15,7 @@ nonisolated enum StatusBadge {
         }
     }
 
-    private static let alerts = [0xE0715C, 0xF2B84B].map { color in
+    private static let alerts = [PixelColor.coral, .gold].map { color in
         PixelSprite("""
         kkkkkkk
         kccccck
@@ -26,7 +26,7 @@ nonisolated enum StatusBadge {
         kcckcck
         kccccck
         kkkkkkk
-        """, legend: ["k": .ink, "c": PixelColor(color)])
+        """, legend: ["k": .ink, "c": color])
     }
 
     private static let snooze = PixelSprite("""
@@ -34,17 +34,17 @@ nonisolated enum StatusBadge {
     ..z.
     .z..
     zzzz
-    """, legend: ["z": PixelColor(0xA9B8B4)])
+    """, legend: ["z": PixelColor.muted])
 
     /// Three bubbles that leave the creature's mouth, rise and fade.
     private static func drawBubbles(from pose: CreaturePose, on canvas: inout PixelCanvas, time: Double) {
         let mouth = pose.isFlipped ? pose.x - 1 : pose.x + pose.sprite.width
         let middle = pose.y + pose.sprite.height / 2
         for index in 0..<3 {
-            let rise = (time * 0.7 + Double(index) / 3).truncatingRemainder(dividingBy: 1)
+            let rise = (time * 0.7 + Double(index) / 3).fractionalPart
             canvas.plot(
                 mouth + Int((sin(rise * 9) * 1.25).rounded()), middle - Int(rise * 11),
-                PixelColor(0xFFFFFF, opacity: 0.75 * (1 - rise)))
+                .white.withOpacity(0.75 * (1 - rise)))
         }
     }
 }

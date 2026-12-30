@@ -20,8 +20,7 @@ nonisolated struct FunnelSmoke: SceneElement {
 
     func draw(on canvas: inout PixelCanvas, at moment: SceneMoment) {
         for puff in 0..<puffCount {
-            let progress = (moment.time / lifetime + Double(puff) / Double(puffCount))
-                .truncatingRemainder(dividingBy: 1)
+            let progress = (moment.time / lifetime + Double(puff) / Double(puffCount)).fractionalPart
             drawPuff(age: progress * lifetime, progress: progress, on: &canvas, at: moment)
         }
     }

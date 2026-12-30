@@ -14,7 +14,7 @@ struct LogoView: View {
     kkssssskksskkssssskkssssskkssssskksssskk...ksskkksskksssskkksssskkkssk..
     kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk...kkkk.kkkkkkkkkkkkkkkkkkkkkk..
     .kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....kkkk.kkkkkkkkkk.kkkkkk.kkkk..
-    """, legend: ["k": .ink, "l": PixelColor(0xF1E3BF), "s": PixelColor(0xD9BE8C)])
+    """, legend: ["k": .ink, "l": PixelColor.cream, "s": PixelColor(0xD9BE8C)])
 
     var body: some View {
         PixelSpriteView(sprite: Self.sprite, pixelSize: SceneLayout.pixelSize)

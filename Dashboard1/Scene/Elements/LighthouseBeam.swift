@@ -28,7 +28,7 @@ nonisolated struct LighthouseBeam: SceneElement {
     }
 
     func draw(on canvas: inout PixelCanvas, at moment: SceneMoment) {
-        let turn = (moment.time / secondsPerTurn).truncatingRemainder(dividingBy: 1)
+        let turn = (moment.time / secondsPerTurn).fractionalPart
         let angle = turn * 2 * .pi
         // Seen from above, the lamp points right at angle 0 and toward the viewer a quarter turn later.
         let sideways = cos(angle), towardViewer = sin(angle)

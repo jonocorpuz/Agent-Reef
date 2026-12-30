@@ -2,22 +2,16 @@ import AppKit
 import CoreText
 import SwiftUI
 
-nonisolated extension Color {
-    init(hex: UInt32) {
-        self.init(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
-    }
-}
-
 nonisolated enum Palette {
-    static let ink = Color(hex: 0x141C22)
-    static let panel = Color(hex: 0x1E2A31)
-    static let raised = Color(hex: 0x2B3B43)
-    static let cream = Color(hex: 0xF1E3BF)
-    static let muted = Color(hex: 0xA9B8B4)
-    static let gold = Color(hex: 0xF2B84B)
-    static let coral = Color(hex: 0xE0715C)
-    static let sea = Color(hex: 0x62B5A5)
-    static let blue = Color(hex: 0x6C9BD2)
+    static let ink = Color(PixelColor.ink)
+    static let panel = Color(PixelColor.panel)
+    static let raised = Color(PixelColor.raisedPanel)
+    static let cream = Color(PixelColor.cream)
+    static let muted = Color(PixelColor.muted)
+    static let gold = Color(PixelColor.gold)
+    static let coral = Color(PixelColor.coral)
+    static let sea = Color(PixelColor.sea)
+    static let blue = Color(PixelColor.blue)
 
     static func status(_ status: AgentStatus) -> Color {
         switch status {

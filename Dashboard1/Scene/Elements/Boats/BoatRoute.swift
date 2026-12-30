@@ -21,7 +21,7 @@ nonisolated struct BoatRoute {
     private static let secondsToTurn = 4.0
 
     func position(at time: Double) -> Position {
-        let progress = (time / secondsPerRoundTrip).truncatingRemainder(dividingBy: 1)
+        let progress = (time / secondsPerRoundTrip).fractionalPart
         let angle = progress * 2 * .pi + (startsLeftward ? .pi : 0)
         let middle = Double(columns.lowerBound + columns.upperBound) / 2
         let reach = Double(columns.upperBound - columns.lowerBound) / 2

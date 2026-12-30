@@ -40,7 +40,7 @@ nonisolated struct PatrolGrid {
             let column = CGFloat(index / grid.rows), row = CGFloat(index % grid.rows)
             let left = area.minX + grid.columnWidth * column + margin
             let right = max(left, left + grid.columnWidth - 2 * margin)
-            let spread = (CGFloat(index) * 0.618 + 0.4).truncatingRemainder(dividingBy: 1)
+            let spread = (CGFloat(index) * .goldenRatio + 0.4).fractionalPart
             return Cell(
                 left: left,
                 right: right,

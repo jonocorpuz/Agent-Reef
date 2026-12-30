@@ -65,7 +65,7 @@ struct ReefRenderer {
 
     /// Marks a selected subagent, which has no name label to highlight.
     private mutating func drawFrame(around pose: CreaturePose) {
-        let color = PixelColor(0xF1E3BF)
+        let color = PixelColor.cream
         let left = pose.x - 2, top = pose.y - 2
         let width = pose.sprite.width + 4, height = pose.sprite.height + 4
         canvas.fill(x: left, y: top, width: width, color)

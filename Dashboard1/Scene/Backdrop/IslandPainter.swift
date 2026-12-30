@@ -4,7 +4,7 @@ import Foundation
 nonisolated struct IslandPainter: BackdropPainter {
     let layout: SceneLayout
 
-    private let grass = PixelColor(0x6E8F56)
+    private let grass = PixelColor.islandGrass
     private let rock = PixelColor(0x54434F)
     private let litRock = PixelColor(0x6A5560)
 

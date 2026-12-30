@@ -7,7 +7,7 @@ nonisolated struct BoatReflection: SceneElement {
     let left: Int
     let top: Int
 
-    private let water = PixelColor(0x2F6B75)
+    private let water = PixelColor.ripple
     private let waterTint = 0.4
     private let opacity = 0.8
     /// Rows of the boat that each row of the reflection skips over.

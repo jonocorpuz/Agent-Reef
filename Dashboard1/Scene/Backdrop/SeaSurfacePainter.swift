@@ -5,7 +5,7 @@ nonisolated struct SeaSurfacePainter: BackdropPainter {
     let layout: SceneLayout
 
     private let water = ColorRamp([0xB9C3A0, 0x7FAFA3, 0x4F8E90])
-    private let ripple = PixelColor(0x2F6B75)
+    private let ripple = PixelColor.ripple
     private let glint = PixelColor(0xC9DEC4)
     private let sunGlitter = PixelColor(0xFBE5B0)
     private let horizonLine = PixelColor(0xE9E3BC)

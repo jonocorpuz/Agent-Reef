@@ -7,10 +7,6 @@ nonisolated struct PixelColor: Hashable, Sendable {
     var blue: UInt8
     var alpha: UInt8
 
-    static let clear = PixelColor(red: 0, green: 0, blue: 0, alpha: 0)
-    static let white = PixelColor(0xFFFFFF)
-    static let ink = PixelColor(0x141C22)
-
     init(red: UInt8, green: UInt8, blue: UInt8, alpha: UInt8) {
         self.red = red
         self.green = green
@@ -23,7 +19,7 @@ nonisolated struct PixelColor: Hashable, Sendable {
             red: UInt8(hex >> 16 & 0xFF),
             green: UInt8(hex >> 8 & 0xFF),
             blue: UInt8(hex & 0xFF),
-            alpha: UInt8(opacity * 255))
+            alpha: Self.byte(opacity * 255))
     }
 
     /// Moves this color toward another. 0 keeps this one, 1 gives the other.
@@ -37,11 +33,16 @@ nonisolated struct PixelColor: Hashable, Sendable {
 
     /// The same color, from invisible at 0 to solid at 1.
     func withOpacity(_ opacity: Double) -> PixelColor {
-        PixelColor(red: red, green: green, blue: blue, alpha: UInt8(opacity * 255))
+        PixelColor(red: red, green: green, blue: blue, alpha: Self.byte(opacity * 255))
     }
 
     private static func mix(_ from: UInt8, _ to: UInt8, _ amount: Double) -> UInt8 {
-        UInt8(Double(from) + (Double(to) - Double(from)) * amount)
+        byte(Double(from) + (Double(to) - Double(from)) * amount)
+    }
+
+    /// Keeps slightly wrong opacities and amounts from crashing.
+    private static func byte(_ value: Double) -> UInt8 {
+        UInt8(value.clamped(to: 0...255))
     }
 }
 

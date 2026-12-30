@@ -67,8 +67,8 @@ nonisolated enum BoatArt {
 
     private static let sailboatColors: [Character: PixelColor] = [
         "k": PixelColor(0x4A3028), "w": PixelColor(0xFBEFD2), "s": PixelColor(0xD9BFA8),
-        "c": PixelColor(0xE0715C), "d": PixelColor(0xB4524E),
-        "t": PixelColor(0xF1E3BF), "h": PixelColor(0x8A5A41), "b": PixelColor(0x553629),
+        "c": PixelColor.coral, "d": PixelColor(0xB4524E),
+        "t": PixelColor.cream, "h": PixelColor(0x8A5A41), "b": PixelColor(0x553629),
     ]
 
     /// Paler than the sailboat, because of the haze at that distance.

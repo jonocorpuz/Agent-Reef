@@ -47,6 +47,6 @@ nonisolated enum LighthouseArt {
         "r": PixelColor(0xC9574A), "d": PixelColor(0x8E3B44),
         "h": PixelColor(0xFFF6DC), "w": PixelColor(0xEFDDC0), "s": PixelColor(0xA98F94),
         "k": PixelColor(0x3A3240), "y": PixelColor(0xFFD777), "o": PixelColor(0xDE8A3C),
-        "g": PixelColor(0x8D7A7C), "f": PixelColor(0x65545F), "v": PixelColor(0x6E8F56),
+        "g": PixelColor(0x8D7A7C), "f": PixelColor(0x65545F), "v": PixelColor.islandGrass,
     ]
 }
