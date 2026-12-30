@@ -1,0 +1,183 @@
+import Foundation
+
+/// The drawings of every creature: two frames each, all facing right.
+///
+/// k outline, a body, s shade, l highlight, w white, . see-through
+nonisolated enum CreatureArt {
+    static let fish = [
+        """
+        ......kkkkk.....
+        .....ksasakkk...
+        kkk.kkllllllakk.
+        kaakkllaaaaaaakk
+        kaaakaaaaaawkaak
+        .kaaaaasaaawkaak
+        .kssaaassaaaaaak
+        kaskkaaaaaaaakk.
+        kskkkksssssskk..
+        kkk..kkksskkk...
+        .......kkk......
+        """,
+        """
+        ......kkkkk.....
+        .....ksasakkk...
+        .kk.kkllllllakk.
+        .kakkllaaaaaaakk
+        .kaakaaaaaawkaak
+        ..kaaaasaaawkaak
+        ..ksaaassaaaaaak
+        .kskkaaaaaaaakk.
+        .kkkkksssssskk..
+        .kk..kksskkkk...
+        ......kkk.......
+        """,
+    ]
+
+    static let jelly = [
+        """
+        ....kkkkk....
+        ..kklllaakk..
+        .kllllaaaaak.
+        .kllaaaaaaak.
+        klawkaaawkaak
+        kaawkaaawkaak
+        kaaaaaaaaaaak
+        ksssssssssssk
+        .kakkkakkkak.
+        .kak.kak.kak.
+        .kak.kak.kak.
+        ..ksk.ksk.ksk
+        ...k...k...k.
+        """,
+        """
+        ....kkkkk....
+        ..kklllaakk..
+        .kllllaaaaak.
+        .kllaaaaaaak.
+        klawkaaawkaak
+        kaawkaaawkaak
+        kaaaaaaaaaaak
+        ksssssssssssk
+        .kakkkakkkak.
+        .kak.kak.kak.
+        .kak.kak.kak.
+        ksk.ksk.ksk..
+        .k...k...k...
+        """,
+    ]
+
+    static let turtle = [
+        """
+        .....kkkkkk.........
+        ...kkllllllkk.......
+        ..kllssllssllk.kkkk.
+        .ksslssllsslsskallak
+        .ksssllssllssskawkak
+        .kssllssssllsskawkak
+        kkkkkkkkkkkkkkkaaaak
+        kaaaaaaaaaaaaaaaakk.
+        .kksssssssssssskkk..
+        ..kaakkkkkaaakk.....
+        ..kssk..kaask.......
+        ..kkkk.ksskk........
+        .......kkkk.........
+        """,
+        """
+        .....kkkkkk.........
+        ...kkllllllkk.......
+        ..kllssllssllk.kkkk.
+        .ksslssllsslsskallak
+        .ksssllssllssskawkak
+        .kssllssssllsskawkak
+        kkkkkkkkkkkkkkkaaaak
+        kaaaaaaaaaaaaaaaakk.
+        .kksssssssssssskkk..
+        ..kaakkkkkkaaakk....
+        ...kssk....kaaskk...
+        ....kkk.....kssk....
+        ............kkkk....
+        """,
+    ]
+
+    static let octopus = [
+        """
+        .....kkkkkk.....
+        ...kklllaaakk...
+        ..kllllaaaaaak..
+        ..kllaaaaaaaak..
+        ..klaaaaaaaask..
+        ..kaawkaawkask..
+        ..kaawkaawkask..
+        ...kaaaaaaaak...
+        .kkaaaaaaaaaakk.
+        kaaaaaaaaaaaaaak
+        kaakkaakkaakkaak
+        ksskksskksskkssk
+        .kk..kk..kk..kk.
+        """,
+        """
+        .....kkkkkk.....
+        ...kklllaaakk...
+        ..kllllaaaaaak..
+        ..kllaaaaaaaak..
+        ..klaaaaaaaask..
+        ..kaawkaawkask..
+        ..kaawkaawkask..
+        ...kaaaaaaaak...
+        .kkaaaaaaaaaakk.
+        .kaaaaaaaaaaaak.
+        .kaakaakkaakaak.
+        .kssksskksskssk.
+        ..kk.kk..kk.kk..
+        """,
+    ]
+
+    static let whale = [
+        """
+        kk..kk..............
+        kakkak...kkkkkkkk...
+        kaaaak.kkllllllllkk.
+        .kaak.kllllaaaaaaaak
+        .kaakkaaaaaaaaaaaaak
+        .kaaaaaaaaaaaaaawkak
+        .kaaaaaaaaaaaaaakkak
+        .ksaaaaaaaaaaaaaaaak
+        ..kssaaaaakkwwwwwwwk
+        ...kkssskaakwwwwwwk.
+        .....kkkkssskkkkkk..
+        ........kkkk........
+        """,
+        """
+        ....................
+        kkk.kkk..kkkkkkkk...
+        kaakaak.kllllllllkk.
+        .kaaak.kllllaaaaaaak
+        .kaakkkaaaaaaaaaaaak
+        .kaaaaaaaaaaaaaawkak
+        .kaaaaaaaaaaaaaakkak
+        .ksaaaaaaaaaaaaaaaak
+        ..kssaaaaakkwwwwwwwk
+        ...kksskaakwwwwwwwk.
+        .....kkssskkkkkkkk..
+        ......kkkk..........
+        """,
+    ]
+
+    /// The small companion that stands for a subagent.
+    static let minnow = [
+        """
+        kk.kkkk.
+        kakllllk
+        kaaawkak
+        kskssssk
+        kk.kkkk.
+        """,
+        """
+        ...kkkk.
+        .kkllllk
+        .kaawkak
+        .kkssssk
+        ...kkkk.
+        """,
+    ]
+}
