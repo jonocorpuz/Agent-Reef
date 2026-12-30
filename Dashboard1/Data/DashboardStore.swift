@@ -6,21 +6,21 @@ import Observation
     private(set) var history = History()
     private(set) var hasLoadedHistory = false
 
-    private let reader = ClaudeReader()
+    private let reader = LiveAgentReader()
     // Separate so the first, slow history scan never holds up live status.
-    private let historyReader = ClaudeReader()
+    private let historyReader = HistoryReader()
 
     init() {
         Task {
             while true {
-                let latest = await reader.liveAgents()
+                let latest = await reader.snapshot().agents
                 if latest != agents { agents = latest }
                 try? await Task.sleep(for: .seconds(2))
             }
         }
         Task {
             while true {
-                let latest = await historyReader.history()
+                guard let latest = await historyReader.history() else { return }
                 if latest != history { history = latest }
                 hasLoadedHistory = true
                 try? await Task.sleep(for: .seconds(60))
