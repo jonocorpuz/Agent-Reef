@@ -43,5 +43,6 @@ struct SubagentList: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityExpanded(showsFinished)
     }
 }

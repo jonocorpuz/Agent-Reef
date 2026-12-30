@@ -11,6 +11,7 @@ struct SubagentRow: View {
         VStack(alignment: .leading, spacing: 8) {
             Button { selection.toggle(subagent.id) } label: { label }
                 .buttonStyle(.plain)
+                .accessibilityExpanded(isOpen)
             if isOpen {
                 SubagentDetails(subagent: subagent).padding(.leading, 24)
             }

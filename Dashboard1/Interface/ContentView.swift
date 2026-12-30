@@ -10,6 +10,7 @@ struct ContentView: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             ReefView(agents: store.agents, coveredWidth: Sidebar.coveredWidth, selection: selection, onSelect: open)
+                .accessibilityHidden(true)   // The agent list offers the same information and actions.
             ReefHeader(store: store)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .allowsHitTesting(false)

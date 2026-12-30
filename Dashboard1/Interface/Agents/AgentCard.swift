@@ -13,7 +13,7 @@ struct AgentCard: View {
                 AgentRow(agent: agent).padding(12)
             }
             .buttonStyle(.plain)
-            .accessibilityHint(isOpen ? "Hides details" : "Shows details")
+            .accessibilityExpanded(isOpen)
 
             if isOpen {
                 AgentDetails(agent: agent).padding([.horizontal, .bottom], 14)

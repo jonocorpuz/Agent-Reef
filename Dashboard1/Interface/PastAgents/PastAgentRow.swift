@@ -21,7 +21,7 @@ struct PastAgentRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+        .accessibilityExpanded(isOpen)
     }
 
     private var facts: some View {
